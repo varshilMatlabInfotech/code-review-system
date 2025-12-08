@@ -1,0 +1,66 @@
+require('dotenv').config();
+
+const AI_PROVIDERS = {
+  GEMINI: {
+    command: 'gemini',
+    args: [], // Gemini CLI accepts prompt via stdin or as positional argument
+    stdinSupport: true,
+    name: 'Gemini',
+    useStdin: true // Use stdin for prompt input
+  },
+  CLAUDE: {
+    command: 'claude',
+    args: ['chat', '--stdin'],
+    stdinSupport: true,
+    name: 'Claude',
+    useStdin: true
+  },
+  QWEN: {
+    command: 'qwen',
+    args: [], // Qwen CLI accepts prompt via stdin or with -p flag
+    stdinSupport: true,
+    name: 'Qwen',
+    useStdin: true // Use stdin for prompt input
+  },
+  CUSTOM: {
+    command: process.env.CUSTOM_AI_COMMAND || '',
+    args: process.env.CUSTOM_AI_ARGS ? process.env.CUSTOM_AI_ARGS.split(',') : [],
+    stdinSupport: true,
+    name: 'Custom AI',
+    useStdin: true
+  }
+};
+
+const config = {
+  aiProvider: process.env.AI_PROVIDER || 'GEMINI',
+  aiTimeout: parseInt(process.env.AI_TIMEOUT || '600000', 10),
+  mcpEnabled: process.env.MCP_ENABLED === 'true' || false,
+  port: process.env.PORT || 3000
+};
+
+function getAIProvider() {
+  const provider = AI_PROVIDERS[config.aiProvider.toUpperCase()];
+  if (!provider) {
+    throw new Error(`Invalid AI_PROVIDER: ${config.aiProvider}. Must be one of: ${Object.keys(AI_PROVIDERS).join(', ')}`);
+  }
+  
+  if (config.aiProvider === 'CUSTOM' && !provider.command) {
+    throw new Error('CUSTOM_AI_COMMAND must be set when AI_PROVIDER=CUSTOM');
+  }
+  
+  return provider;
+}
+
+function getConfig() {
+  return {
+    ...config,
+    provider: getAIProvider()
+  };
+}
+
+module.exports = {
+  getAIProvider,
+  getConfig,
+  AI_PROVIDERS
+};
+
