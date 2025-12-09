@@ -3,13 +3,15 @@ const fs = require('fs').promises;
 const { extractZip, cleanupFile } = require('../fileProcessor');
 const { executeAIEvaluation } = require('../aiExecutor');
 const { createEvaluationDir } = require('../utils/helpers');
+const slackService = require('./slackService');
+const { getConfig } = require('../config');
 const AppError = require('../errors/AppError');
 
 // In-memory store (in production, use a database)
 const evaluations = {};
 
 class EvaluationService {
-  async createEvaluation(file, candidateName, codeType, mcpServer, customPrompt) {
+  async createEvaluation(file, candidateName, codeType, slackChannel, customPrompt) {
     // Create evaluation directory
     const evalDirName = createEvaluationDir(candidateName);
     const evalDirPath = path.join('evaluations', evalDirName);
@@ -31,8 +33,7 @@ class EvaluationService {
           evalDirPath,
           codeType,
           candidateName,
-          customPrompt,
-          mcpServer
+          customPrompt
         );
       } catch (error) {
         // Clean up evaluation directory on error
@@ -55,6 +56,24 @@ class EvaluationService {
         timestamp: new Date().toISOString(),
         directory: evalDirName
       };
+      
+      // Send to Slack if configured
+      const config = getConfig();
+      if (config.slackWebhookUrl) {
+        try {
+          await slackService.sendEvaluationResult(
+            evaluation,
+            candidateName,
+            codeType,
+            config.slackWebhookUrl,
+            slackChannel || null
+          );
+          console.log(`Evaluation result sent to Slack for ${candidateName}`);
+        } catch (slackError) {
+          // Log error but don't fail the evaluation
+          console.error('Failed to send to Slack:', slackError.message);
+        }
+      }
       
       return {
         evaluation,

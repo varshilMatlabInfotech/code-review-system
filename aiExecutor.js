@@ -3,7 +3,7 @@ const { getAIProvider, getConfig } = require('./config');
 const { getPrompt } = require('./prompts');
 const { buildProjectContext } = require('./fileProcessor');
 
-async function executeAIEvaluation(projectPath, codeType, candidateName, customPrompt = null, mcpServer = null) {
+async function executeAIEvaluation(projectPath, codeType, candidateName, customPrompt = null) {
   const config = getConfig();
   const provider = config.provider;
   const timeout = config.aiTimeout;
@@ -13,13 +13,7 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
   
   // Add project context
   const projectContext = await buildProjectContext(projectPath);
-  const fullPrompt = `${evaluationPrompt}\n\n${projectContext}\n\nPlease provide your evaluation as JSON.`;
-  
-  // Add MCP server instruction if specified
-  let finalPrompt = fullPrompt;
-  if (mcpServer && config.mcpEnabled) {
-    finalPrompt += `\n\nAfter providing the evaluation, send the results to MCP server: ${mcpServer}`;
-  }
+  const finalPrompt = `${evaluationPrompt}\n\n${projectContext}\n\nPlease provide your evaluation as JSON.`;
   
   return new Promise((resolve, reject) => {
     const args = [...provider.args];

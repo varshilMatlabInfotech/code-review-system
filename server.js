@@ -3,11 +3,8 @@ const { getConfig } = require('./config');
 const errorHandler = require('./middleware/errorHandler');
 const notFound = require('./middleware/notFound');
 
-// Import routes
-const healthRoutes = require('./routes/healthRoutes');
-const configRoutes = require('./routes/configRoutes');
-const evaluationRoutes = require('./routes/evaluationRoutes');
-const evaluationDetailRoutes = require('./routes/evaluationDetailRoutes');
+// Import routes from index
+const routes = require('./routes');
 
 const app = express();
 const config = getConfig();
@@ -17,11 +14,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use('/health', healthRoutes);
-app.use('/api/config', configRoutes);
-app.use('/api/evaluate', evaluationRoutes);
-app.use('/api/evaluations', evaluationRoutes);
-app.use('/api/evaluation', evaluationDetailRoutes);
+app.use(routes);
 
 // Error handling middleware (must be last)
 app.use(notFound);

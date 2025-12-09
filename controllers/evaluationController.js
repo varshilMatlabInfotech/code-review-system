@@ -8,14 +8,14 @@ const createEvaluation = async (req, res, next) => {
       throw new AppError('Project ZIP file is required', 400);
     }
 
-    const { name, codeType, mcpServer, prompt } = req.body;
+    const { name, codeType, slackChannel, prompt } = req.body;
     const codeTypeUpper = codeType.toUpperCase();
     
     const { evaluation, evalDirName } = await evaluationService.createEvaluation(
       req.file,
       name.trim(),
       codeTypeUpper,
-      mcpServer || null,
+      slackChannel || null,
       prompt || null
     );
 

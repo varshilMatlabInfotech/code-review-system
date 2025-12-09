@@ -35,6 +35,7 @@ const config = {
   aiProvider: process.env.AI_PROVIDER || 'GEMINI',
   aiTimeout: parseInt(process.env.AI_TIMEOUT || '600000', 10),
   mcpEnabled: process.env.MCP_ENABLED === 'true' || false,
+  slackWebhookUrl: process.env.SLACK_WEBHOOK_URL || null,
   port: process.env.PORT || 3000
 };
 

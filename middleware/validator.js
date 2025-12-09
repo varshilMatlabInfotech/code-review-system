@@ -30,7 +30,7 @@ const evaluateSchema = Joi.object({
       'any.only': 'codeType must be one of: NODE, REACT, FULLSTACK',
       'any.required': 'codeType is required'
     }),
-  mcpServer: Joi.string().trim().optional().allow(null, ''),
+  slackChannel: Joi.string().trim().optional().allow(null, ''),
   prompt: Joi.string().trim().optional().allow(null, '')
 });
 
