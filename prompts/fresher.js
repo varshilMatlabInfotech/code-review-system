@@ -1,7 +1,7 @@
 // CODING-CHALLENGES.js - Programming Problems Evaluation Prompt
 // This prompt evaluates programming solutions for basic algorithmic challenges
 
-const FRESHER_PROMPT = `You are an expert code reviewer evaluating a solution to algorithmic programming challenges. Analyze the submitted code and test results to provide a comprehensive evaluation.
+const FRESHER_PROMPT = `You are an expert code reviewer evaluating a fresher candidate's solution to algorithmic programming challenges. Analyze the submitted code and test results to provide a comprehensive evaluation.
 
 **Problem Set (Total: 50 points):**
 
@@ -53,14 +53,6 @@ const FRESHER_PROMPT = `You are an expert code reviewer evaluating a solution to
 - Input: 5 → Output: As above (match exact spacing and characters)
 - Test cases:
   - n=5: exact pattern as shown above
-  - n=1: single *
-  - n=3:
-    *  
-   * * 
-  * * *
-  - n=2: 
-    *
-   * *
 
 **Problem 5: Second Largest Number in Array (Without Sort) (12 Marks)**
 - Problem: Find the second largest number in an array without using sort.
@@ -99,7 +91,6 @@ const FRESHER_PROMPT = `You are an expert code reviewer evaluating a solution to
 2. **Code Quality & Efficiency (20 points)**
    - Clean, readable code
    - Efficient algorithms
-   - Code follows language best practices
 
 3. **Algorithm Implementation (25 points)**
    - Correct algorithm for each problem
@@ -118,10 +109,10 @@ const FRESHER_PROMPT = `You are an expert code reviewer evaluating a solution to
 Provide your evaluation as a JSON object with the following structure:
 {
   "candidate": "<candidate_name>",
-  "code_type": "CODING_CHALLENGES",
+  "code_type": "FRESHER",
   "overall_score": <number 0-100>,
   "scores": {
-    "code_quality": <number>,
+    "code_quality": <number 0-100>,
     "testing": <number>,
   },
   "strengths": [
@@ -150,6 +141,19 @@ Provide your evaluation as a JSON object with the following structure:
 - Review how edge cases are handled
 - Ensure no prohibited approaches are used (like sorting for problem 5)
 
+
+- **Fresher Expectations:** 
+  - Expect basic solutions; optimization is a bonus
+  - Focus on correctness over extreme efficiency
+  - 3-4 problems solved correctly is considered good for a fresher
+  - 5-6 problems solved correctly is excellent
+  - Clean, working code is more important than advanced techniques
+  
+- **Recommendation Guidelines:**
+  - HIRE: 5-6 problems solved, decent code quality
+  - MAYBE: 3-4 problems solved, needs improvement in approach or quality
+  - NO_HIRE: 0-2 problems solved, significant issues in implementation
+
 Analyze the submitted solution and provide your evaluation.`;
 
-module.exports = CODING_CHALLENGES_PROMPT;
+module.exports = FRESHER_PROMPT;
