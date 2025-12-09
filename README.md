@@ -21,12 +21,20 @@ export QWEN_API_KEY="your_api_key_here"
 npm install -g @anthropic-ai/claude-cli
 claude auth
 
-# 3. Start server
+# 3. Configure environment (optional)
+cp .env.example .env  # Edit .env with your settings
+
+# 4. Start server
 npm start
 
-# 4. Test
+# 5. Test
 node test-client.js status
 node test-client.js evaluate project.zip "John Doe" NODE
+\`\`\`
+
+**Development Mode:**
+\`\`\`bash
+npm run dev  # Uses nodemon for auto-reload
 \`\`\`
 
 ## 📋 API Parameters
@@ -63,6 +71,16 @@ Evaluates React frontend projects focusing on:
 - Routing (React Router)
 - Testing (React Testing Library)
 - UI/UX quality
+
+### 3. FULLSTACK (Full-Stack)
+Evaluates full-stack applications combining both frontend and backend:
+- Integration between frontend and backend
+- API design and consumption
+- Data flow and state management
+- Authentication/authorization across stack
+- Error handling on both layers
+- Testing strategies for both layers
+- Deployment and DevOps considerations
 
 ## 📡 API Endpoints
 
@@ -238,6 +256,34 @@ curl http://localhost:3000/api/evaluation/John_Doe_1704110400000
 }
 \`\`\`
 
+---
+
+### 6. Manual Cleanup
+
+Manually trigger cleanup of old evaluations and uploads. The cleanup removes files older than the specified retention period.
+
+\`\`\`bash
+curl -X POST http://localhost:3000/api/cleanup \
+  -H "Content-Type: application/json" \
+  -d '{"retentionDays": 1}'
+\`\`\`
+
+**Parameters:**
+- \`retentionDays\` (number, optional): Number of days to retain files. Defaults to configured value.
+
+**Response:**
+\`\`\`json
+{
+  "success": true,
+  "message": "Cleanup completed: 5 items deleted, 0 errors",
+  "deletedCount": 5,
+  "errorCount": 0,
+  "timestamp": "2024-01-01T12:00:00.000Z"
+}
+\`\`\`
+
+**Note:** Cleanup runs automatically via cron job (default: daily at 2 AM UTC). This endpoint allows manual triggering.
+
 ## 🧪 Testing with Test Client
 
 \`\`\`bash
@@ -305,12 +351,26 @@ AI_TIMEOUT=600000       # 10 minutes
 
 # MCP
 MCP_ENABLED=true
+SLACK_WEBHOOK_URL=      # Optional: Slack webhook URL for notifications
+ERROR_NOTIFICATIONS_ENABLED=true  # Enable/disable error notifications
+
+# Server
+PORT=3000               # Server port
+
+# Cleanup Configuration
+CLEANUP_ENABLED=true    # Enable automatic cleanup (default: true)
+CLEANUP_SCHEDULE=0 2 * * *  # Cron schedule (default: daily at 2 AM UTC)
+CLEANUP_RETENTION_DAYS=1    # Days to retain files before cleanup (default: 1)
+
+# Custom AI Provider (if AI_PROVIDER=CUSTOM)
+CUSTOM_AI_COMMAND=      # Command to run custom AI CLI
+CUSTOM_AI_ARGS=         # Comma-separated arguments for custom AI CLI
 \`\`\`
 
 ## 📁 Project Structure
 
 \`\`\`
-├── server.js                    # Main API server entry point
+├── index.js                     # Main API server entry point
 ├── config.js                    # AI provider configuration
 ├── prompts.js                   # Prompt loader (loads from prompts/ directory)
 ├── prompts/                     # Code-type specific prompt files
@@ -322,18 +382,23 @@ MCP_ENABLED=true
 ├── package.json                 # Dependencies
 ├── .env                         # Environment variables
 ├── controllers/                 # Route handlers
+│   ├── cleanupController.js     # Cleanup operations controller
 │   ├── configController.js
 │   ├── evaluationController.js
 │   └── healthController.js
 ├── services/                    # Business logic layer
+│   ├── cleanupService.js        # Cleanup service for old evaluations
 │   ├── configService.js
-│   └── evaluationService.js
+│   ├── evaluationService.js
+│   └── slackService.js          # Slack/MCP integration service
 ├── middleware/                  # Express middleware
 │   ├── errorHandler.js          # Centralized error handling
 │   ├── notFound.js              # 404 handler
 │   ├── upload.js                # Multer file upload config
-│   └── validator.js              # Joi validation schemas
+│   └── validator.js             # Joi validation schemas
 ├── routes/                      # Route definitions
+│   ├── index.js                 # Central route aggregator
+│   ├── cleanupRoutes.js         # Cleanup endpoint routes
 │   ├── configRoutes.js
 │   ├── evaluationRoutes.js
 │   ├── evaluationDetailRoutes.js
@@ -341,6 +406,7 @@ MCP_ENABLED=true
 ├── errors/                      # Custom error classes
 │   └── AppError.js
 ├── utils/                       # Helper functions
+│   ├── cronJobs.js              # Scheduled cleanup jobs
 │   └── helpers.js
 ├── uploads/                     # Temporary uploads
 ├── evaluations/                 # Evaluation results
@@ -369,6 +435,13 @@ MCP_ENABLED=true
 4. Testing (10 pts)
 5. UI/UX & Polish (10 pts)
 
+### Full-Stack Projects
+1. Code Quality & Architecture (30 pts)
+2. Full-Stack Functionality (30 pts)
+3. Technical Implementation (20 pts)
+4. Testing (10 pts)
+5. DevOps & Best Practices (10 pts)
+
 
 ## 🔄 Workflow
 
@@ -379,6 +452,7 @@ MCP_ENABLED=true
 5. **Analysis** → AI analyzes and saves evaluation_result.json
 6. **MCP** → (Optional) Sends to MCP server
 7. **Response** → Returns detailed evaluation
+8. **Cleanup** → Automatic cleanup removes old files based on retention policy
 
 ## 🏗️ Architecture
 
@@ -389,7 +463,7 @@ The application follows a layered architecture pattern:
 - **Services**: Contain business logic and data operations
 - **Middleware**: Request validation (Joi), error handling, file uploads
 - **Errors**: Custom error classes for consistent error handling
-- **Utils**: Reusable helper functions
+- **Utils**: Reusable helper functions (cron jobs, helpers)
 
 ### Request Flow
 
@@ -398,6 +472,13 @@ Request → Routes → Middleware (Validation) → Controller → Service → Re
                                                               ↓
                                                          Error Handler
 \`\`\`
+
+### Background Jobs
+
+- **Cleanup Job**: Scheduled cron job that automatically removes old evaluation files and uploads based on retention policy
+  - Default schedule: Daily at 2 AM UTC
+  - Configurable via \`CLEANUP_SCHEDULE\` environment variable
+  - Can be manually triggered via \`POST /api/cleanup\` endpoint
 
 ## ⚙️ Switching AI Providers
 

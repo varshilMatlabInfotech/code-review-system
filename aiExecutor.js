@@ -42,7 +42,11 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
     // Set timeout
     timeoutId = setTimeout(() => {
       aiProcess.kill();
-      reject(new Error(`AI evaluation timed out after ${timeout}ms`));
+      const timeoutError = new Error(`AI evaluation timed out after ${timeout}ms`);
+      timeoutError.errorType = 'TIMEOUT';
+      timeoutError.candidateName = candidateName;
+      timeoutError.codeType = codeType;
+      reject(timeoutError);
     }, timeout);
     
     // Collect stdout
@@ -60,19 +64,38 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
       clearTimeout(timeoutId);
       
       if (code !== 0) {
-        reject(new Error(`AI process exited with code ${code}. Stderr: ${stderr || 'No error output'}`));
+        const processError = new Error(`AI process exited with code ${code}. Stderr: ${stderr || 'No error output'}`);
+        processError.errorType = 'PROCESS_ERROR';
+        processError.candidateName = candidateName;
+        processError.codeType = codeType;
+        processError.exitCode = code;
+        processError.stderr = stderr;
+        reject(processError);
         return;
       }
       
       // Try to extract JSON from the output
-      const evaluation = parseAIResponse(stdout, candidateName, codeType);
-      resolve(evaluation);
+      try {
+        const evaluation = parseAIResponse(stdout, candidateName, codeType);
+        resolve(evaluation);
+      } catch (parseError) {
+        parseError.errorType = 'PARSE_ERROR';
+        parseError.candidateName = candidateName;
+        parseError.codeType = codeType;
+        parseError.stdout = stdout.substring(0, 500); // Include first 500 chars for debugging
+        reject(parseError);
+      }
     });
     
     // Handle process errors
     aiProcess.on('error', (error) => {
       clearTimeout(timeoutId);
-      reject(new Error(`Failed to start AI process: ${error.message}. Make sure ${provider.command} is installed and in PATH.`));
+      const processError = new Error(`Failed to start AI process: ${error.message}. Make sure ${provider.command} is installed and in PATH.`);
+      processError.errorType = 'PROCESS_ERROR';
+      processError.candidateName = candidateName;
+      processError.codeType = codeType;
+      processError.originalError = error.message;
+      reject(processError);
     });
     
     // Send prompt via stdin if supported (for Gemini with empty args, or Claude with args)
@@ -89,7 +112,11 @@ function parseAIResponse(output, candidateName, codeType) {
   const jsonMatch = output.match(/\{[\s\S]*\}/);
   
   if (!jsonMatch) {
-    throw new Error('No JSON found in AI response');
+    const parseError = new Error('No JSON found in AI response');
+    parseError.errorType = 'PARSE_ERROR';
+    parseError.candidateName = candidateName;
+    parseError.codeType = codeType;
+    throw parseError;
   }
   
   try {
@@ -98,7 +125,12 @@ function parseAIResponse(output, candidateName, codeType) {
     // Validate and normalize the response
     return normalizeEvaluation(evaluation, candidateName, codeType);
   } catch (error) {
-    throw new Error(`Failed to parse AI response as JSON: ${error.message}`);
+    const parseError = new Error(`Failed to parse AI response as JSON: ${error.message}`);
+    parseError.errorType = 'PARSE_ERROR';
+    parseError.candidateName = candidateName;
+    parseError.codeType = codeType;
+    parseError.originalError = error.message;
+    throw parseError;
   }
 }
 

@@ -12,6 +12,7 @@ const evaluations = {};
 
 class EvaluationService {
   async createEvaluation(file, candidateName, codeType, slackChannel, customPrompt) {
+    const config = getConfig();
     // Create evaluation directory
     const evalDirName = createEvaluationDir(candidateName);
     const evalDirPath = path.join('evaluations', evalDirName);
@@ -20,11 +21,18 @@ class EvaluationService {
       await fs.mkdir(evalDirPath, { recursive: true });
       
       // Extract ZIP file
-      const zipPath = file.path;
-      await extractZip(zipPath, evalDirPath);
-      
-      // Clean up uploaded ZIP
-      await cleanupFile(zipPath);
+      let zipPath;
+      try {
+        zipPath = file.path;
+        await extractZip(zipPath, evalDirPath);
+        
+        // Clean up uploaded ZIP
+        await cleanupFile(zipPath);
+      } catch (error) {
+        // Send error notification for file processing errors
+        await this.sendErrorNotificationToSlack(error, candidateName, codeType, evalDirName, config);
+        throw new AppError(`File processing failed: ${error.message}`, 500);
+      }
       
       // Run AI evaluation
       let evaluation;
@@ -36,6 +44,9 @@ class EvaluationService {
           customPrompt
         );
       } catch (error) {
+        // Send error notification to Slack
+        await this.sendErrorNotificationToSlack(error, candidateName, codeType, evalDirName, config);
+        
         // Clean up evaluation directory on error
         try {
           await fs.rm(evalDirPath, { recursive: true, force: true });
@@ -58,7 +69,6 @@ class EvaluationService {
       };
       
       // Send to Slack if configured
-      const config = getConfig();
       if (config.slackWebhookUrl) {
         try {
           await slackService.sendEvaluationResult(
@@ -80,6 +90,10 @@ class EvaluationService {
         evalDirName
       };
     } catch (error) {
+      // Send error notification to Slack for any error during evaluation
+      const config = getConfig();
+      await this.sendErrorNotificationToSlack(error, candidateName, codeType, evalDirName, config);
+      
       // Clean up on any error
       try {
         await fs.rm(evalDirPath, { recursive: true, force: true });
@@ -87,6 +101,40 @@ class EvaluationService {
         console.error('Failed to cleanup evaluation directory:', cleanupError);
       }
       throw error;
+    }
+  }
+
+  async sendErrorNotificationToSlack(error, candidateName, codeType, evaluationDir, config) {
+    // Check if error notifications are enabled and webhook is configured
+    if (!config.errorNotificationsEnabled || !config.slackWebhookUrl) {
+      return;
+    }
+
+    try {
+      // Determine error type from error object
+      let errorType = error.errorType || 'GENERAL_ERROR';
+      let errorMessage = error.message || 'Unknown error occurred';
+
+      // Handle file processing errors
+      if (error.message && (error.message.includes('ZIP') || error.message.includes('extract') || error.message.includes('file'))) {
+        errorType = 'FILE_ERROR';
+      }
+
+      // Prepare error details
+      const errorDetails = {
+        errorType,
+        candidateName,
+        codeType,
+        errorMessage,
+        evaluationDir,
+        timestamp: new Date().toISOString()
+      };
+
+      await slackService.sendErrorNotification(errorDetails, config.slackWebhookUrl);
+      console.log(`Error notification sent to Slack for ${candidateName}: ${errorType}`);
+    } catch (slackError) {
+      // Log error but don't fail the evaluation
+      console.error('Failed to send error notification to Slack:', slackError.message);
     }
   }
 
