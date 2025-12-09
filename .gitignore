@@ -5,4 +5,5 @@ evaluations/
 *.log
 .DS_Store
 .zip
+.idea
 

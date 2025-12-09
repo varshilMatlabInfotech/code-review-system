@@ -16,6 +16,7 @@ function loadPromptFile(filename) {
 const NODE_PROMPT = loadPromptFile('node.js') || `You are an expert code reviewer evaluating a Node.js backend project. Analyze the codebase and provide evaluation as JSON.`;
 const REACT_PROMPT = loadPromptFile('react.js') || `You are an expert code reviewer evaluating a React frontend project. Analyze the codebase and provide evaluation as JSON.`;
 const FULLSTACK_PROMPT = loadPromptFile('fullstack.js') || `You are an expert code reviewer evaluating a full-stack application. Analyze the codebase and provide evaluation as JSON.`;
+const FRESHER_PROMPT = loadPromptFile('fresher.js') || `You are an expert code reviewer evaluating a fresher developer. Analyze the codebase and provide evaluation as JSON.`;
 
 function getPrompt(codeType, candidateName, customPrompt = null) {
   if (customPrompt) {
@@ -48,10 +49,11 @@ Provide your evaluation as a JSON object with the following structure:
 
   const basePrompt = codeType === 'NODE' ? NODE_PROMPT :
                      codeType === 'REACT' ? REACT_PROMPT :
-                     codeType === 'FULLSTACK' ? FULLSTACK_PROMPT : null;
+                     codeType === 'FULLSTACK' ? FULLSTACK_PROMPT :
+                     codeType === 'FRESHER' ? FRESHER_PROMPT: null;
 
   if (!basePrompt) {
-    throw new Error(`Invalid codeType: ${codeType}. Must be NODE, REACT, or FULLSTACK`);
+    throw new Error(`Invalid codeType: ${codeType}. Must be NODE, REACT, FULLSTACK or FRESHER`);
   }
 
   // Replace candidate name placeholder if present
