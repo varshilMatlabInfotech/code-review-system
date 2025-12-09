@@ -2,10 +2,10 @@
   "name": "interview-evaluation-api",
   "version": "1.0.0",
   "description": "Automated interview project evaluation with specialized prompts for Node.js and React code reviews",
-  "main": "server.js",
+  "main": "index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js --ignore uploads --ignore evaluations --ignore .env --ignore samples --ignore node_modules",
+    "start": "node index.js",
+    "dev": "nodemon index.js --ignore uploads --ignore evaluations --ignore .env --ignore samples --ignore node_modules",
     "test": "node test-client.js"
   },
   "keywords": [
@@ -23,7 +23,8 @@
     "dotenv": "^16.3.1",
     "form-data": "^4.0.0",
     "joi": "^17.11.0",
-    "axios": "^1.6.0"
+    "axios": "^1.6.0",
+    "node-cron": "^3.0.3"
   }
 }
 

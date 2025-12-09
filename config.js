@@ -36,7 +36,10 @@ const config = {
   aiTimeout: parseInt(process.env.AI_TIMEOUT || '600000', 10),
   mcpEnabled: process.env.MCP_ENABLED === 'true' || false,
   slackWebhookUrl: process.env.SLACK_WEBHOOK_URL || null,
-  port: process.env.PORT || 3000
+  port: process.env.PORT || 3000,
+  cleanupEnabled: process.env.CLEANUP_ENABLED !== 'false', // Default to true
+  cleanupSchedule: process.env.CLEANUP_SCHEDULE || '0 2 * * *', // Default: daily at 2 AM
+  cleanupRetentionDays: parseInt(process.env.CLEANUP_RETENTION_DAYS || '1', 10)
 };
 
 function getAIProvider() {
