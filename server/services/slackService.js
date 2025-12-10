@@ -35,7 +35,7 @@ function formatEvaluationMessage(evaluation, candidateName, codeType) {
     message += `*Technical Highlights:*\n${formatTechnicalHighlights(evaluation.technical_highlights)}\n\n`;
   }
   
-  message += `*Full JSON Response:*\n\`\`\`${JSON.stringify(evaluation, null, 2)}\`\`\``;
+  // message += `*Full JSON Response:*\n\`\`\`${JSON.stringify(evaluation, null, 2)}\`\`\``;
   
   return message;
 }

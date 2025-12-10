@@ -110,6 +110,15 @@ function executeAIProcess(provider, finalPrompt, projectPath, candidateName, cod
               const tokenUsage = extractTokenUsage(stdout, config.aiProvider);
               if (tokenUsage) {
                 normalized.token_usage = tokenUsage;
+                
+                // Update the evaluation_result.json file with token usage
+                try {
+                  evaluation.token_usage = tokenUsage;
+                  await fs.writeFile(resultPath, JSON.stringify(evaluation, null, 2), 'utf-8');
+                } catch (fileUpdateError) {
+                  // Log error but don't fail the evaluation - token usage update is optional
+                  console.warn(`Failed to update evaluation_result.json with token usage: ${fileUpdateError.message}`);
+                }
               }
             } catch (e) {
               // Ignore token extraction errors - it's optional
