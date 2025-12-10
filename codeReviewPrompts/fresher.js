@@ -106,7 +106,7 @@ const FRESHER_PROMPT = `You are an expert code reviewer evaluating a fresher can
    - Clear function organization
 
 **Output Format:**
-Provide your evaluation as a JSON object with the following structure:
+Write your evaluation as a JSON object directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the following structure. Do not include any markdown code blocks or extra text - just the raw JSON object:
 {
   "candidate": "<candidate_name>",
   "code_type": "FRESHER",
@@ -153,6 +153,8 @@ Provide your evaluation as a JSON object with the following structure:
   - HIRE: 5-6 problems solved, decent code quality
   - MAYBE: 3-4 problems solved, needs improvement in approach or quality
   - NO_HIRE: 0-2 problems solved, significant issues in implementation
+
+**IMPORTANT:** Write your evaluation JSON directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the required structure. Do not include any markdown code blocks or extra text - just the raw JSON object.
 
 Analyze the submitted solution and provide your evaluation.`;
 

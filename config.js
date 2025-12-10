@@ -3,21 +3,21 @@ require('dotenv').config();
 const AI_PROVIDERS = {
   GEMINI: {
     command: 'gemini',
-    args: ['--output-format', 'json'], // Gemini CLI accepts prompt via stdin, --output-format json forces JSON output
+    args: ['--output-format', 'json', '--yolo'], // Gemini CLI accepts prompt via stdin, --output-format json forces JSON output
     stdinSupport: true,
     name: 'Gemini',
     useStdin: true // Use stdin for prompt input
   },
   CLAUDE: {
     command: 'claude',
-    args: ['chat', '--stdin', '--output-format', 'json'],
+    args: ['chat', '--stdin', '--output-format', 'json', '--yolo'], // --yolo flag for automatic action acceptance
     stdinSupport: true,
     name: 'Claude',
     useStdin: true
   },
   QWEN: {
     command: 'qwen',
-    args: ['-o', 'json'], // Qwen CLI accepts prompt via stdin or with -p flag, --o json forces JSON output
+    args: ['-o', 'json', '--yolo'], // Qwen CLI accepts prompt via stdin or with -p flag, --o json forces JSON output
     stdinSupport: true,
     name: 'Qwen',
     useStdin: true // Use stdin for prompt input

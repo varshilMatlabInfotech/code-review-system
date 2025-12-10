@@ -56,7 +56,7 @@ const FULLSTACK_PROMPT = `You are an expert code reviewer evaluating a full-stac
 - Error handling across stack
 
 **Output Format:**
-Provide your evaluation as a JSON object with the following structure:
+Write your evaluation as a JSON object directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the following structure. Do not include any markdown code blocks or extra text - just the raw JSON object:
 {
   "candidate": "<candidate_name>",
   "code_type": "FULLSTACK",
@@ -80,6 +80,8 @@ Provide your evaluation as a JSON object with the following structure:
   "detailed_feedback": "<comprehensive feedback text>",
   "recommendation": "<HIRE|MAYBE|NO_HIRE>"
 }
+
+**IMPORTANT:** Write your evaluation JSON directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the required structure. Do not include any markdown code blocks or extra text - just the raw JSON object.
 
 Analyze the project files and provide your evaluation.`;
 
