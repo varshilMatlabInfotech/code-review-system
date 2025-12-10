@@ -4,6 +4,7 @@ const errorHandler = require('./middleware/errorHandler');
 const notFound = require('./middleware/notFound');
 const { startCleanupJob, stopCleanupJob } = require('./utils/cronJobs');
 const { ensureDirectoriesExist } = require('./utils/helpers');
+const cors = require('cors')
 
 // Import routes from index
 const routes = require('./routes');
@@ -14,6 +15,9 @@ const config = getConfig();
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cors({
+    origin: '*',
+}));
 
 // Routes
 app.use(routes);
