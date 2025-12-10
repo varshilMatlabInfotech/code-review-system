@@ -1,9 +1,8 @@
 node_modules/
-server/.env
-uploads/
-evaluations/
+.env
+server/uploads/
+server/evaluations/
 *.log
 .DS_Store
 .zip
 .idea
-
