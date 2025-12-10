@@ -6,4 +6,4 @@ evaluations/
 .DS_Store
 .zip
 .idea
-
+client/.env
