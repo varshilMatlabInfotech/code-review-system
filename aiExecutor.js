@@ -1,4 +1,6 @@
 const { spawn } = require('child_process');
+const fs = require('fs').promises;
+const path = require('path');
 const { getAIProvider, getConfig } = require('./config');
 const { getPrompt } = require('./prompts');
 const { buildProjectContext } = require('./fileProcessor');
@@ -74,18 +76,55 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
         return;
       }
       
-      // Try to extract JSON from the output
-      try {
-        // console.log('stdout', JSON.parse(stdout));
-        const evaluation = parseAIResponse(stdout, candidateName, codeType, config.aiProvider);
-        resolve(evaluation);
-      } catch (parseError) {
-        parseError.errorType = 'PARSE_ERROR';
-        parseError.candidateName = candidateName;
-        parseError.codeType = codeType;
-        parseError.stdout = stdout.substring(0, 500); // Include first 500 chars for debugging
-        reject(parseError);
-      }
+      // Read evaluation JSON from file
+      (async () => {
+        try {
+          const resultPath = path.join(projectPath, 'evaluation_result.json');
+          
+          // Wait briefly for file to be written (retry logic)
+          let retries = 5;
+          while (retries > 0) {
+            try {
+              await fs.access(resultPath);
+              break;
+            } catch (e) {
+              retries--;
+              if (retries === 0) {
+                throw new Error(`evaluation_result.json not found after waiting. The AI CLI may not have written the file.`);
+              }
+              await new Promise(resolve => setTimeout(resolve, 200));
+            }
+          }
+          
+          // Read and parse evaluation JSON from file
+          const fileContent = await fs.readFile(resultPath, 'utf-8');
+          const evaluation = JSON.parse(fileContent.trim());
+          
+          // Normalize evaluation
+          const normalized = normalizeEvaluation(evaluation, candidateName, codeType);
+          
+          // Optionally extract token usage from stdout if available
+          if (stdout) {
+            try {
+              const tokenUsage = extractTokenUsage(stdout, config.aiProvider);
+              if (tokenUsage) {
+                normalized.token_usage = tokenUsage;
+              }
+            } catch (e) {
+              // Ignore token extraction errors - it's optional
+            }
+          }
+          
+          resolve(normalized);
+        } catch (fileError) {
+          const error = new Error(`Failed to read evaluation file: ${fileError.message}`);
+          error.errorType = 'FILE_ERROR';
+          error.candidateName = candidateName;
+          error.codeType = codeType;
+          error.originalError = fileError.message;
+          reject(error);
+        }
+      })();
     });
     
     // Handle process errors
@@ -107,228 +146,67 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
   });
 }
 
-function parseAIResponse(output, candidateName, codeType, provider = 'GEMINI') {
-  const trimmedOutput = output.trim();
-  
+function extractTokenUsage(stdout, provider) {
+  // Optionally extract token usage from stdout for metadata
+  // Returns null if not available or if extraction fails
   try {
+    const trimmedOutput = stdout.trim();
+    if (!trimmedOutput) return null;
+    
     const jsonOutput = JSON.parse(trimmedOutput);
     
-    // Strategy 1: Handle Gemini format (object with response field)
-    if (jsonOutput.response && typeof jsonOutput.response === 'string') {
-      let responseText = jsonOutput.response;
+    // Handle Gemini format
+    if (jsonOutput.stats && jsonOutput.stats.models) {
+      const models = jsonOutput.stats.models;
+      let totalInputTokens = 0;
+      let totalOutputTokens = 0;
       
-      // Clean markdown code blocks
-      responseText = responseText
-        .replace(/```json/gi, '')
-        .replace(/```/g, '')
-        .trim();
-      
-      // Extract JSON object boundaries
-      const start = responseText.indexOf('{');
-      const end = responseText.lastIndexOf('}');
-      
-      if (start !== -1 && end !== -1 && start < end) {
-        const jsonMatch = responseText.slice(start, end + 1);
-        try {
-          const evaluation = JSON.parse(jsonMatch);
-          
-          // Extract token usage from Gemini stats
-          if (jsonOutput.stats && jsonOutput.stats.models) {
-            // Try to extract token usage from stats.models
-            const models = jsonOutput.stats.models;
-            let totalInputTokens = 0;
-            let totalOutputTokens = 0;
-            
-            for (const modelName in models) {
-              if (models[modelName] && models[modelName].tokens) {
-                totalInputTokens += models[modelName].tokens.prompt || 0;
-                totalOutputTokens += models[modelName].tokens.candidates || 0;
-              }
-            }
-            
-            if (totalInputTokens > 0 || totalOutputTokens > 0) {
-              evaluation.token_usage = {
-                input_tokens: totalInputTokens,
-                output_tokens: totalOutputTokens,
-                total_tokens: totalInputTokens + totalOutputTokens
-              };
-            }
-          }
-          
-          return normalizeEvaluation(evaluation, candidateName, codeType);
-        } catch (error) {
-          // Continue to other strategies
+      for (const modelName in models) {
+        if (models[modelName] && models[modelName].tokens) {
+          totalInputTokens += models[modelName].tokens.prompt || 0;
+          totalOutputTokens += models[modelName].tokens.candidates || 0;
         }
+      }
+      
+      if (totalInputTokens > 0 || totalOutputTokens > 0) {
+        return {
+          input_tokens: totalInputTokens,
+          output_tokens: totalOutputTokens,
+          total_tokens: totalInputTokens + totalOutputTokens
+        };
       }
     }
     
-    // Strategy 2: Handle Qwen/Claude array format (array with type: "result" objects)
+    // Handle Claude format
+    if (jsonOutput.usage) {
+      return {
+        input_tokens: jsonOutput.usage.input_tokens || jsonOutput.usage.cache_read_input_tokens || 0,
+        output_tokens: jsonOutput.usage.output_tokens || 0,
+        total_tokens: (jsonOutput.usage.input_tokens || 0) + (jsonOutput.usage.output_tokens || 0),
+        cache_read_input_tokens: jsonOutput.usage.cache_read_input_tokens || 0
+      };
+    }
+    
+    // Handle Qwen/Claude array format
     if (Array.isArray(jsonOutput)) {
       const resultItem = jsonOutput.find(item => item && item.type === 'result');
-      
-      if (resultItem && resultItem.result) {
-        let resultString = resultItem.result;
-        
-        // Clean markdown code blocks if present
-        resultString = resultString
-          .replace(/```json/gi, '')
-          .replace(/```/g, '')
-          .trim();
-        
-        // Extract JSON object boundaries
-        const start = resultString.indexOf('{');
-        const end = resultString.lastIndexOf('}');
-        
-        if (start !== -1 && end !== -1 && start < end) {
-          const jsonMatch = resultString.slice(start, end + 1);
-          try {
-            const evaluation = JSON.parse(jsonMatch);
-            
-            // Extract token usage from result item (Qwen/Claude format)
-            if (resultItem.usage) {
-              evaluation.token_usage = resultItem.usage;
-            } else if (resultItem.token_usage) {
-              evaluation.token_usage = resultItem.token_usage;
-            }
-            
-            return normalizeEvaluation(evaluation, candidateName, codeType);
-          } catch (error) {
-            // Continue to other strategies
-          }
-        }
-      }
-      
-      // Also check message.content for JSON (alternative Qwen format)
-      for (const item of jsonOutput) {
-        if (item && item.message && item.message.content && Array.isArray(item.message.content)) {
-          for (const content of item.message.content) {
-            if (content.type === 'text' && typeof content.text === 'string') {
-              try {
-                const innerJson = JSON.parse(content.text);
-                if (innerJson.candidate || innerJson.code_type || innerJson.overall_score !== undefined) {
-                  return normalizeEvaluation(innerJson, candidateName, codeType);
-                }
-              } catch (e) {
-                // Continue
-              }
-            }
-          }
-        }
+      if (resultItem && (resultItem.usage || resultItem.token_usage)) {
+        return resultItem.usage || resultItem.token_usage;
       }
     }
     
-    // Strategy 3: Handle single object with type: "result" (Claude format)
-    if (jsonOutput.type === 'result' && jsonOutput.result) {
-      // Check for error cases (Claude format)
-      if (jsonOutput.is_error === true) {
-        const errorMsg = jsonOutput.result || 'Unknown error from Claude CLI';
-        const parseError = new Error(`Claude CLI error: ${errorMsg}`);
-        parseError.errorType = 'CLAUDE_ERROR';
-        parseError.candidateName = candidateName;
-        parseError.codeType = codeType;
-        parseError.originalError = errorMsg;
-        throw parseError;
-      }
-      
-      let resultString = jsonOutput.result;
-      
-      // Clean markdown code blocks if present
-      resultString = resultString
-        .replace(/```json/gi, '')
-        .replace(/```/g, '')
-        .trim();
-      
-      // Extract JSON object boundaries
-      const start = resultString.indexOf('{');
-      const end = resultString.lastIndexOf('}');
-      
-      if (start !== -1 && end !== -1 && start < end) {
-        const jsonMatch = resultString.slice(start, end + 1);
-        try {
-          const evaluation = JSON.parse(jsonMatch);
-          
-          // Validate it's actually evaluation JSON
-          if (evaluation.candidate || evaluation.code_type || evaluation.overall_score !== undefined) {
-            // Extract token usage from Claude format
-            if (jsonOutput.usage) {
-              evaluation.token_usage = {
-                input_tokens: jsonOutput.usage.input_tokens || jsonOutput.usage.cache_read_input_tokens || 0,
-                output_tokens: jsonOutput.usage.output_tokens || 0,
-                total_tokens: (jsonOutput.usage.input_tokens || 0) + (jsonOutput.usage.output_tokens || 0),
-                cache_read_input_tokens: jsonOutput.usage.cache_read_input_tokens || 0
-              };
-            } else if (jsonOutput.token_usage) {
-              evaluation.token_usage = jsonOutput.token_usage;
-            }
-            
-            return normalizeEvaluation(evaluation, candidateName, codeType);
-          }
-        } catch (error) {
-          // If result is not JSON, it might be an error message or plain text
-          // Check if it looks like an error message
-          if (resultString.toLowerCase().includes('error') || 
-              resultString.toLowerCase().includes('limit') ||
-              resultString.toLowerCase().includes('failed')) {
-            const parseError = new Error(`Claude CLI returned error: ${resultString}`);
-            parseError.errorType = 'CLAUDE_ERROR';
-            parseError.candidateName = candidateName;
-            parseError.codeType = codeType;
-            parseError.originalError = resultString;
-            throw parseError;
-          }
-          // Continue to other strategies
-        }
-      } else {
-        // No JSON found in result - might be error message
-        if (resultString.toLowerCase().includes('error') || 
-            resultString.toLowerCase().includes('limit') ||
-            resultString.toLowerCase().includes('failed')) {
-          const parseError = new Error(`Claude CLI returned error: ${resultString}`);
-          parseError.errorType = 'CLAUDE_ERROR';
-          parseError.candidateName = candidateName;
-          parseError.codeType = codeType;
-          parseError.originalError = resultString;
-          throw parseError;
-        }
-      }
+    // Handle direct token_usage field
+    if (jsonOutput.token_usage) {
+      return jsonOutput.token_usage;
     }
     
-    // Strategy 4: Direct evaluation format (already in correct structure)
-    if (jsonOutput.candidate || jsonOutput.code_type || jsonOutput.overall_score !== undefined) {
-      return normalizeEvaluation(jsonOutput, candidateName, codeType);
-    }
-    
-    // Strategy 5: Fallback - try to extract JSON using bracket matching
-    const start = trimmedOutput.indexOf('{');
-    const end = trimmedOutput.lastIndexOf('}');
-    
-    if (start !== -1 && end !== -1 && start < end) {
-      try {
-        const jsonMatch = trimmedOutput.slice(start, end + 1);
-        const evaluation = JSON.parse(jsonMatch);
-        
-        if (evaluation.candidate || evaluation.code_type || evaluation.overall_score !== undefined) {
-          return normalizeEvaluation(evaluation, candidateName, codeType);
-        }
-      } catch (error) {
-        // Continue to error
-      }
-    }
-    
-    // All strategies failed
-    throw new Error('Could not extract evaluation JSON from response');
-    
-  } catch (error) {
-    // If initial JSON parse fails or all strategies fail
-    const parseError = new Error(`Failed to parse AI response: ${error.message}`);
-    parseError.errorType = 'PARSE_ERROR';
-    parseError.candidateName = candidateName;
-    parseError.codeType = codeType;
-    parseError.originalError = error.message;
-    parseError.stdout = trimmedOutput.substring(0, 2000);
-    throw parseError;
+    return null;
+  } catch (e) {
+    // Return null if extraction fails - it's optional
+    return null;
   }
 }
+
 
 function normalizeEvaluation(evaluation, candidateName, codeType) {
   // Ensure required fields exist

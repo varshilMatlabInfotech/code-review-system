@@ -1,28 +1,14 @@
-const fs = require('fs');
-const path = require('path');
-
-// Load prompts from separate files
-function loadPromptFile(filename) {
-  try {
-    const filePath = path.join(__dirname, 'prompts', filename);
-    return fs.readFileSync(filePath, 'utf-8');
-  } catch (error) {
-    console.error(`Warning: Could not load prompt file ${filename}:`, error.message);
-    return null;
-  }
-}
-
-// Load prompts from files
-const NODE_PROMPT = loadPromptFile('node.js') || `You are an expert code reviewer evaluating a Node.js backend project. Analyze the codebase and provide evaluation as JSON.`;
-const REACT_PROMPT = loadPromptFile('react.js') || `You are an expert code reviewer evaluating a React frontend project. Analyze the codebase and provide evaluation as JSON.`;
-const FULLSTACK_PROMPT = loadPromptFile('fullstack.js') || `You are an expert code reviewer evaluating a full-stack application. Analyze the codebase and provide evaluation as JSON.`;
+// Import prompts from prompts/index.js
+const { NODE_PROMPT, REACT_PROMPT, FULLSTACK_PROMPT } = require('./codeReviewPrompts');
 
 function getPrompt(codeType, candidateName, customPrompt = null) {
+  const jsonFileNote = '\n\n**IMPORTANT:** Write your evaluation JSON directly to a file named `evaluation_result.json` in the current directory. The file must contain valid JSON matching the required structure. Do not include any markdown code blocks or extra text - just the raw JSON object.';
+  
   if (customPrompt) {
     return `${customPrompt}
 
 **Output Format:**
-Provide your evaluation as a JSON object with the following structure:
+Write your evaluation as a JSON object to evaluation_result.json with the following structure:
 {
   "candidate": "${candidateName}",
   "code_type": "${codeType}",
@@ -43,7 +29,7 @@ Provide your evaluation as a JSON object with the following structure:
   },
   "detailed_feedback": "<comprehensive feedback text>",
   "recommendation": "<HIRE|MAYBE|NO_HIRE>"
-}`;
+}${jsonFileNote}`;
   }
 
   const basePrompt = codeType === 'NODE' ? NODE_PROMPT :
@@ -54,8 +40,8 @@ Provide your evaluation as a JSON object with the following structure:
     throw new Error(`Invalid codeType: ${codeType}. Must be NODE, REACT, or FULLSTACK`);
   }
 
-  // Replace candidate name placeholder if present
-  return basePrompt.replace(/<candidate_name>/g, candidateName);
+  // Replace candidate name placeholder if present and append JSON file note
+  return basePrompt.replace(/<candidate_name>/g, candidateName) + jsonFileNote;
 }
 
 module.exports = {

@@ -18,7 +18,26 @@ function formatTechnicalHighlights(highlights) {
 }
 
 function formatEvaluationMessage(evaluation, candidateName, codeType) {
-  return `Code Evaluation Result for ${candidateName} (${codeType})\nOverall Score: ${evaluation.overall_score}/100\nRecommendation: ${evaluation.recommendation}`;
+  let message = `📊 Code Evaluation Result: ${candidateName}\n\n`;
+  message += `*Candidate:* ${candidateName}\n`;
+  message += `*Code Type:* ${codeType}\n`;
+  message += `*Overall Score:* ${evaluation.overall_score}/100\n`;
+  message += `*Recommendation:* ${evaluation.recommendation}\n\n`;
+  message += `*Scores Breakdown:*\n${formatScores(evaluation.scores)}\n\n`;
+  message += `*Strengths:*\n${evaluation.strengths.map(s => `✅ ${s}`).join('\n') || 'None listed'}\n\n`;
+  message += `*Weaknesses:*\n${evaluation.weaknesses.map(w => `⚠️ ${w}`).join('\n') || 'None listed'}\n\n`;
+  
+  if (evaluation.detailed_feedback) {
+    message += `*Detailed Feedback:*\n${evaluation.detailed_feedback}\n\n`;
+  }
+  
+  if (evaluation.technical_highlights && Object.keys(evaluation.technical_highlights).length > 0) {
+    message += `*Technical Highlights:*\n${formatTechnicalHighlights(evaluation.technical_highlights)}\n\n`;
+  }
+  
+  message += `*Full JSON Response:*\n\`\`\`${JSON.stringify(evaluation, null, 2)}\`\`\``;
+  
+  return message;
 }
 
 async function sendToSlack(webhookUrl, payload) {
@@ -53,88 +72,11 @@ async function sendEvaluationResult(evaluation, candidateName, codeType, webhook
   // Format the evaluation result for Slack
   const message = formatEvaluationMessage(evaluation, candidateName, codeType);
   
-  // Build Slack payload
+  // Build Slack payload with simple text format
   const payload = {
-    text: `📊 Code Evaluation Result: ${candidateName}`,
-    blocks: [
-      {
-        type: 'header',
-        text: {
-          type: 'plain_text',
-          text: `📊 Code Evaluation: ${candidateName}`,
-          emoji: true
-        }
-      },
-      {
-        type: 'section',
-        fields: [
-          {
-            type: 'mrkdwn',
-            text: `*Candidate:*\n${candidateName}`
-          },
-          {
-            type: 'mrkdwn',
-            text: `*Code Type:*\n${codeType}`
-          },
-          {
-            type: 'mrkdwn',
-            text: `*Overall Score:*\n${evaluation.overall_score}/100`
-          },
-          {
-            type: 'mrkdwn',
-            text: `*Recommendation:*\n${evaluation.recommendation}`
-          }
-        ]
-      },
-      {
-        type: 'divider'
-      },
-      {
-        type: 'section',
-        text: {
-          type: 'mrkdwn',
-          text: `*Scores Breakdown:*\n${formatScores(evaluation.scores)}`
-        }
-      },
-      {
-        type: 'section',
-        text: {
-          type: 'mrkdwn',
-          text: `*Strengths:*\n${evaluation.strengths.map(s => `✅ ${s}`).join('\n') || 'None listed'}`
-        }
-      },
-      {
-        type: 'section',
-        text: {
-          type: 'mrkdwn',
-          text: `*Weaknesses:*\n${evaluation.weaknesses.map(w => `⚠️ ${w}`).join('\n') || 'None listed'}`
-        }
-      }
-    ]
+    text: message
   };
-
-  // Add detailed feedback if available
-  if (evaluation.detailed_feedback) {
-    payload.blocks.push({
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `*Detailed Feedback:*\n${evaluation.detailed_feedback.substring(0, 2000)}${evaluation.detailed_feedback.length > 2000 ? '...' : ''}`
-      }
-    });
-  }
-
-  // Add technical highlights if available
-  if (evaluation.technical_highlights && Object.keys(evaluation.technical_highlights).length > 0) {
-    payload.blocks.push({
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `*Technical Highlights:*\n${formatTechnicalHighlights(evaluation.technical_highlights)}`
-      }
-    });
-  }
-
+  
   // Add channel if specified
   if (channel) {
     payload.channel = channel;

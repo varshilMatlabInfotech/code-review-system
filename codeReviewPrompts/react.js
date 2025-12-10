@@ -95,7 +95,7 @@ The candidate was asked to build a React application that:
    - Clean code principles
 
 **Output Format:**
-Provide your evaluation as a JSON object with the following structure:
+Write your evaluation as a JSON object directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the following structure. Do not include any markdown code blocks or extra text - just the raw JSON object:
 {
   "candidate": "<candidate_name>",
   "code_type": "REACT",
@@ -138,6 +138,8 @@ Provide your evaluation as a JSON object with the following structure:
 - Review hook usage and component structure
 - Evaluate error handling and loading states
 - Check for proper API integration patterns
+
+**IMPORTANT:** Write your evaluation JSON directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the required structure. Do not include any markdown code blocks or extra text - just the raw JSON object.
 
 Analyze the project files and provide your evaluation.`;
 

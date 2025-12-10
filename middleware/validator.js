@@ -2,6 +2,7 @@ const Joi = require('joi');
 
 const validate = (schema) => {
   return (req, res, next) => {
+    console.log('req.body', req.body);
     const { error, value } = schema.validate(req.body, {
       abortEarly: false,
       stripUnknown: true
