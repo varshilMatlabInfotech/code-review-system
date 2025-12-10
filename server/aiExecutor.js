@@ -4,19 +4,20 @@ const path = require('path');
 const { getAIProvider, getConfig } = require('./config');
 const { getPrompt } = require('./prompts');
 const { buildProjectContext } = require('./fileProcessor');
+const { retryWithBackoff, isRetryableProcessError } = require('./utils/retry');
 
-async function executeAIEvaluation(projectPath, codeType, candidateName, customPrompt = null) {
-  const config = getConfig();
-  const provider = config.provider;
-  const timeout = config.aiTimeout;
-  
-  // Build the evaluation prompt
-  let evaluationPrompt = getPrompt(codeType, candidateName, customPrompt);
-  
-  // Add project context
-  const projectContext = await buildProjectContext(projectPath);
-  const finalPrompt = `${evaluationPrompt}\n\n${projectContext}\n\nPlease provide your evaluation as JSON.`;
-  
+/**
+ * Execute AI process (internal function that can be retried)
+ * @param {Object} provider - AI provider configuration
+ * @param {string} finalPrompt - The complete prompt to send
+ * @param {string} projectPath - Path to the project directory
+ * @param {string} candidateName - Name of the candidate
+ * @param {string} codeType - Type of code being evaluated
+ * @param {number} timeout - Timeout in milliseconds
+ * @param {Object} config - Configuration object
+ * @returns {Promise} Resolves with normalized evaluation result
+ */
+function executeAIProcess(provider, finalPrompt, projectPath, candidateName, codeType, timeout, config) {
   return new Promise((resolve, reject) => {
     const args = [...provider.args];
     
@@ -106,7 +107,6 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
           // Optionally extract token usage from stdout if available
           if (stdout) {
             try {
-
               const tokenUsage = extractTokenUsage(stdout, config.aiProvider);
               if (tokenUsage) {
                 normalized.token_usage = tokenUsage;
@@ -136,6 +136,7 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
       processError.candidateName = candidateName;
       processError.codeType = codeType;
       processError.originalError = error.message;
+      processError.code = error.code; // Preserve error code (ENOENT, EACCES, etc.)
       reject(processError);
     });
     
@@ -145,6 +146,32 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
       aiProcess.stdin.end();
     }
   });
+}
+
+async function executeAIEvaluation(projectPath, codeType, candidateName, customPrompt = null) {
+  const config = getConfig();
+  const provider = config.provider;
+  const timeout = config.aiTimeout;
+  
+  // Build the evaluation prompt
+  let evaluationPrompt = getPrompt(codeType, candidateName, customPrompt);
+  
+  // Add project context
+  const projectContext = await buildProjectContext(projectPath);
+  const finalPrompt = `${evaluationPrompt}\n\n${projectContext}\n\nPlease provide your evaluation as JSON.`;
+  
+  // Wrap process execution with retry logic
+  return retryWithBackoff(
+    () => executeAIProcess(provider, finalPrompt, projectPath, candidateName, codeType, timeout, config),
+    {
+      maxRetries: config.aiRetryMaxAttempts,
+      initialDelay: config.aiRetryInitialDelay,
+      maxDelay: config.aiRetryMaxDelay,
+      multiplier: config.aiRetryMultiplier,
+      isRetryable: isRetryableProcessError,
+      context: `AI evaluation (${codeType})`
+    }
+  );
 }
 
 function extractTokenUsage(stdout, provider) {

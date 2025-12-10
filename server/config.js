@@ -34,6 +34,10 @@ const AI_PROVIDERS = {
 const config = {
   aiProvider: process.env.AI_PROVIDER || 'GEMINI',
   aiTimeout: parseInt(process.env.AI_TIMEOUT || '600000', 10),
+  aiRetryMaxAttempts: parseInt(process.env.AI_RETRY_MAX_ATTEMPTS || '3', 10),
+  aiRetryInitialDelay: parseInt(process.env.AI_RETRY_INITIAL_DELAY_MS || '2000', 10),
+  aiRetryMaxDelay: parseInt(process.env.AI_RETRY_MAX_DELAY_MS || '10000', 10),
+  aiRetryMultiplier: parseFloat(process.env.AI_RETRY_MULTIPLIER || '2', 10),
   mcpEnabled: process.env.MCP_ENABLED === 'true' || false,
   slackWebhookUrl: process.env.SLACK_WEBHOOK_URL || null,
   errorNotificationsEnabled: process.env.ERROR_NOTIFICATIONS_ENABLED !== 'false', // Default to true
