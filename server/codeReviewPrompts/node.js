@@ -102,6 +102,8 @@ Write your evaluation as a JSON object directly to a file named evaluation_resul
 - Check for proper error handling and validation
 - Assess code modularity and structure
 - Look for security best practices
+- don't check auth.controller , auth.routes , auth.service and token.service
+- avoid to give point for authentication
 
 **IMPORTANT:** Write your evaluation JSON directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the required structure. Do not include any markdown code blocks or extra text - just the raw JSON object.
 
