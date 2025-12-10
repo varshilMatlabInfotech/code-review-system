@@ -2,7 +2,6 @@ const Joi = require('joi');
 
 const validate = (schema) => {
   return (req, res, next) => {
-    console.log('req.body', req.body);
     const { error, value } = schema.validate(req.body, {
       abortEarly: false,
       stripUnknown: true
@@ -26,9 +25,9 @@ const evaluateSchema = Joi.object({
       'string.empty': 'Candidate name is required',
       'any.required': 'Candidate name is required'
     }),
-  codeType: Joi.string().valid('NODE', 'REACT', 'FULLSTACK').required()
+  codeType: Joi.string().valid('NODE', 'REACT', 'FULLSTACK', 'FRESHER').required()
     .messages({
-      'any.only': 'codeType must be one of: NODE, REACT, FULLSTACK',
+      'any.only': 'codeType must be one of: NODE, REACT, FULLSTACK,FRESHER',
       'any.required': 'codeType is required'
     }),
   slackChannel: Joi.string().trim().optional().allow(null, ''),

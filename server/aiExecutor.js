@@ -106,6 +106,7 @@ async function executeAIEvaluation(projectPath, codeType, candidateName, customP
           // Optionally extract token usage from stdout if available
           if (stdout) {
             try {
+
               const tokenUsage = extractTokenUsage(stdout, config.aiProvider);
               if (tokenUsage) {
                 normalized.token_usage = tokenUsage;
@@ -154,6 +155,7 @@ function extractTokenUsage(stdout, provider) {
     if (!trimmedOutput) return null;
     
     const jsonOutput = JSON.parse(trimmedOutput);
+
     
     // Handle Gemini format
     if (jsonOutput.stats && jsonOutput.stats.models) {
