@@ -12,7 +12,6 @@ const cleanupRoutes = require('./cleanupRoutes');
 router.use('/health', healthRoutes);
 router.use('/api/config', configRoutes);
 router.use('/api/evaluate', evaluationRoutes);
-router.use('/api/evaluations', evaluationRoutes);
 router.use('/api/evaluation', evaluationDetailRoutes);
 router.use('/api/cleanup', cleanupRoutes);
 
