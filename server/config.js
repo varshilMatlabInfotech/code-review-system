@@ -31,7 +31,19 @@ const AI_PROVIDERS = {
   }
 };
 
+// Validate required PASSWORD environment variable
+if (!process.env.PASSWORD || process.env.PASSWORD.trim() === '') {
+  throw new Error('PASSWORD environment variable is required. Please set PASSWORD in your .env file.');
+}
+
+// Validate required PASSWORD environment variable
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.trim() === '') {
+  throw new Error('SESSION_SECRET environment variable is required. Please set SESSION_SECRET in your .env file.');
+}
+
 const config = {
+  password: process.env.PASSWORD,
+  sessionSecret: process.env.SESSION_SECRET,
   aiProvider: process.env.AI_PROVIDER || 'GEMINI',
   aiTimeout: parseInt(process.env.AI_TIMEOUT || '600000', 10),
   aiRetryMaxAttempts: parseInt(process.env.AI_RETRY_MAX_ATTEMPTS || '3', 10),

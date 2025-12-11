@@ -11,24 +11,20 @@ const createEvaluation = async (req, res, next) => {
     const { name, codeType, slackChannel, prompt } = req.body;
     const codeTypeUpper = codeType.toUpperCase();
     console.log(`createEvaluation started for ${name} using technology ${codeType}`);
-    const { evaluation, evalDirName } = await evaluationService.createEvaluation(
-      req.file,
-      name.trim(),
-      codeTypeUpper,
-      slackChannel || null,
-      prompt || null
-    );
-
-    const config = getConfig();
-    const response = {
+    // run evaluation service in background
+    setTimeout(async () => {
+      await evaluationService.createEvaluation(
+        req.file,
+        name.trim(),
+        codeTypeUpper,
+        slackChannel || null,
+        prompt || null
+      );
+    }, 500);
+    return res.json({
       success: true,
-      candidate: name.trim(),
-      code_type: codeTypeUpper,
-      ai_provider: config.provider.name,
-      evaluation: evaluation
-    };
-
-    res.json(response);
+      message: 'Evaluation created successfully'
+    });
   } catch (error) {
     next(error);
   }

@@ -18,6 +18,12 @@
             border-radius: 8px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
+        .center-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+        }
         
         h1 {
             text-align: center;
@@ -134,6 +140,20 @@
             border-radius: 4px;
             margin-top: 10px;
         }
+        
+        .logout-btn {
+            background-color: #6c757d;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .logout-btn:hover {
+            background-color: #5a6268;
+        }
     </style>
 </head>
 <body>
@@ -214,7 +234,9 @@
             <button type="submit" class="submit-btn">Submit</button>
         </form>
     </div>
-
+    <div class="container center-container">
+      <button type="button" class="logout-btn" id="logoutBtn">Logout</button>
+    </div>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('applicationForm');
@@ -314,6 +336,27 @@
                 zipFileInput.classList.remove('error');
             });
             
+            // Logout button handler
+            const logoutBtn = document.getElementById('logoutBtn');
+            logoutBtn.addEventListener('click', async function() {
+                try {
+                    const response = await fetch('/logout', {
+                        method: 'POST',
+                        credentials: 'include' // Include cookies
+                    });
+                    
+                    console.log("test",response);
+                    if (response.ok || response.redirected) {
+                        window.location.href = '/';
+                    } else {
+                        alert('Failed to logout. Please try again.');
+                    }
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    alert('Failed to logout. Please try again.');
+                }
+            });
+            
             // Form submission handler
             form.addEventListener('submit', async function(e) {
                 e.preventDefault();
@@ -401,6 +444,7 @@
                 formDataToSend.append('project', formData.zipFile);
                 formDataToSend.append('name', formData.name);
                 formDataToSend.append('codeType', formData.technology);
+                // Session cookie handles authentication automatically
                 
                 // Submit the form
                 try {
@@ -409,12 +453,12 @@
                     
                     const response = await fetch(apiEndpoint, {
                         method: 'POST',
-                        body: formDataToSend
+                        body: formDataToSend,
+                        credentials: 'include' // Include cookies for session authentication
                     });
                     
                     if (response.ok) {
-                        await response.json();
-
+                        const result = await response.json();
                         // Create a formatted message showing the submitted data
                         const technologyLabels = {
                             'NODE': 'Node.js',

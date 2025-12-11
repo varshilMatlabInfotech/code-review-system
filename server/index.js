@@ -1,8 +1,10 @@
 const express = require('express');
 const path = require('path');
+const session = require('express-session');
 const { getConfig } = require('./config');
 const errorHandler = require('./middleware/errorHandler');
 const notFound = require('./middleware/notFound');
+const passwordAuth = require('./middleware/passwordAuth');
 const { startCleanupJob, stopCleanupJob } = require('./utils/cronJobs');
 const { ensureDirectoriesExist } = require('./utils/helpers');
 const cors = require('cors')
@@ -22,14 +24,61 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({
     origin: '*',
+    credentials: true // Allow credentials (cookies) to be sent
+}));
+
+// Session configuration
+const sessionSecret = config.sessionSecret;
+app.use(session({
+  secret: sessionSecret,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true, // Prevent JavaScript access to cookie
+    secure: process.env.NODE_ENV === 'production', // Only send over HTTPS in production
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
+  }
 }));
 
 // Routes
-// Add route to serve the form
+// Root route - handle password authentication and form display
 app.get('/', (req, res) => {
-  res.render('form');
+  // Check if user is authenticated via session
+  if (req.session.authenticated) {
+    return res.render('form');
+  }
+  
+  // Otherwise, show password login page
+  res.render('password', { error: null });
 });
 
+// Handle POST from password form
+app.post('/', (req, res) => {
+  const config = getConfig();
+  const providedPassword = req.body?.password;
+  
+  // If password is correct, set session and redirect to form
+  if (providedPassword && providedPassword === config.password) {
+    req.session.authenticated = true;
+    return res.redirect('/');
+  }
+  
+  // Otherwise, show password login page with error
+  res.render('password', { error: 'Incorrect password' });
+});
+
+// Logout route
+app.post('/logout', (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      return res.status(500).json({ success: false, error: 'Failed to logout' });
+    }
+    res.redirect('/');
+  });
+});
+
+// Apply password middleware to all API routes
+app.use(passwordAuth);
 app.use(routes);
 
 // Error handling middleware (must be last)
