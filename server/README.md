@@ -37,6 +37,30 @@ node test-client.js evaluate project.zip "John Doe" NODE
 npm run dev  # Uses nodemon for auto-reload
 \`\`\`
 
+**Production Mode with PM2:**
+\`\`\`bash
+# Install PM2 globally (if not already installed)
+npm install -g pm2
+
+# Start with PM2
+pm2 start ecosystem.config.js
+
+# Or use npm start and manage with PM2 separately
+npm start
+pm2 start index.js --name interview-evaluation-api
+\`\`\`
+
+## 🔐 Authentication
+
+The application includes password-based authentication for both the web UI and API endpoints:
+
+- **Web UI**: Access the root URL (`http://localhost:3000/`) to see a password login page
+- **API Endpoints**: All API routes require authentication via session cookie or password header
+- **Session**: Sessions last 24 hours and are managed via secure HTTP-only cookies
+- **Logout**: POST to `/logout` to end your session
+
+**Note:** Set \`PASSWORD\` and \`SESSION_SECRET\` in your \`.env\` file before starting the server.
+
 ## 📋 API Parameters
 
 ### POST /api/evaluate
@@ -44,7 +68,7 @@ npm run dev  # Uses nodemon for auto-reload
 **Required Fields:**
 - \`project\` (file): ZIP file of the project
 - \`name\` (string): Candidate name
-- \`codeType\` (string): Type of code - **NODE**, **REACT**, or **FULLSTACK**
+- \`codeType\` (string): Type of code - **NODE**, **REACT**, **FULLSTACK**, or **FRESHER**
 
 **Optional Fields:**
 - \`mcpServer\` (string): MCP server name to send results
@@ -81,6 +105,14 @@ Evaluates full-stack applications combining both frontend and backend:
 - Error handling on both layers
 - Testing strategies for both layers
 - Deployment and DevOps considerations
+
+### 4. FRESHER (Entry-Level)
+Evaluates projects from entry-level candidates with a focus on:
+- Basic programming concepts
+- Code structure and organization
+- Learning potential
+- Problem-solving approach
+- Fundamental best practices
 
 ## 📡 API Endpoints
 
@@ -151,6 +183,14 @@ curl -X POST http://localhost:3000/api/evaluate \\
   -F "codeType=FULLSTACK"
 \`\`\`
 
+**Fresher Evaluation:**
+\`\`\`bash
+curl -X POST http://localhost:3000/api/evaluate \\
+  -F "project=@fresher-project.zip" \\
+  -F "name=Alice Johnson" \\
+  -F "codeType=FRESHER"
+\`\`\`
+
 **With MCP Server:**
 \`\`\`bash
 curl -X POST http://localhost:3000/api/evaluate \\
@@ -172,7 +212,7 @@ curl -X POST http://localhost:3000/api/evaluate \\
 **Parameters:**
 - \`project\` (file, required): ZIP file of the project
 - \`name\` (string, required): Candidate name
-- \`codeType\` (string, required): Type of code - **NODE**, **REACT**, or **FULLSTACK**
+- \`codeType\` (string, required): Type of code - **NODE**, **REACT**, **FULLSTACK**, or **FRESHER**
 - \`mcpServer\` (string, optional): MCP server name to send results
 - \`prompt\` (string, optional): Custom evaluation prompt (overrides default)
 
@@ -298,6 +338,9 @@ node test-client.js evaluate frontend.zip "Jane Smith" REACT slack
 
 # Evaluate Full-Stack project
 node test-client.js evaluate fullstack.zip "Bob Wilson" FULLSTACK
+
+# Evaluate Fresher project
+node test-client.js evaluate fresher-project.zip "Alice Johnson" FRESHER
 \`\`\`
 
 ## 📊 Response Format
@@ -343,11 +386,24 @@ node test-client.js evaluate fullstack.zip "Bob Wilson" FULLSTACK
 Edit \`.env\` file:
 
 \`\`\`bash
+# Required: Authentication
+PASSWORD=your-secure-password-here        # Password for web UI and API access
+SESSION_SECRET=your-session-secret-here   # Secret key for session management
+
 # AI Provider
 AI_PROVIDER=GEMINI      # GEMINI, CLAUDE, QWEN, or CUSTOM
 
-# Timeout (milliseconds)
-AI_TIMEOUT=600000       # 10 minutes
+# AI Timeout (milliseconds)
+AI_TIMEOUT=600000       # 10 minutes (default)
+
+# AI Retry Configuration
+AI_RETRY_MAX_ATTEMPTS=3              # Maximum retry attempts (default: 3)
+AI_RETRY_INITIAL_DELAY_MS=2000       # Initial delay in milliseconds (default: 2000)
+AI_RETRY_MAX_DELAY_MS=10000          # Maximum delay in milliseconds (default: 10000)
+AI_RETRY_MULTIPLIER=2                # Exponential backoff multiplier (default: 2)
+
+# NVM/Node Version Management (optional)
+CODE_TOOL_CLI_NVM_BIN=               # Path to nvm bin directory (e.g., /path/to/.nvm/versions/node/v22.18.0/bin)
 
 # MCP
 MCP_ENABLED=true
@@ -367,20 +423,26 @@ CUSTOM_AI_COMMAND=      # Command to run custom AI CLI
 CUSTOM_AI_ARGS=         # Comma-separated arguments for custom AI CLI
 \`\`\`
 
+**Note:** \`PASSWORD\` and \`SESSION_SECRET\` are required environment variables. The application will fail to start if they are not set.
+
 ## 📁 Project Structure
 
 \`\`\`
 ├── index.js                     # Main API server entry point
 ├── config.js                    # AI provider configuration
-├── prompts.js                   # Prompt loader (loads from prompts/ directory)
-├── prompts/                     # Code-type specific prompt files
+├── prompts.js                   # Prompt loader (loads from codeReviewPrompts/ directory)
+├── codeReviewPrompts/           # Code-type specific prompt files
+│   ├── index.js                 # Prompt exports
 │   ├── node.js                  # Node.js evaluation prompt (edit this)
 │   ├── react.js                 # React evaluation prompt (edit this)
-│   └── fullstack.js             # Full-stack evaluation prompt
+│   ├── fullstack.js             # Full-stack evaluation prompt
+│   └── fresher.js               # Fresher evaluation prompt
 ├── aiExecutor.js                # AI CLI execution module
 ├── fileProcessor.js             # ZIP extraction and file processing
 ├── package.json                 # Dependencies
-├── .env                         # Environment variables
+├── .env                         # Environment variables (create from .env.example)
+├── .nvmrc                       # Node version specification (v22.18.0)
+├── ecosystem.config.js          # PM2 process manager configuration
 ├── controllers/                 # Route handlers
 │   ├── cleanupController.js     # Cleanup operations controller
 │   ├── configController.js
@@ -394,6 +456,7 @@ CUSTOM_AI_ARGS=         # Comma-separated arguments for custom AI CLI
 ├── middleware/                  # Express middleware
 │   ├── errorHandler.js          # Centralized error handling
 │   ├── notFound.js              # 404 handler
+│   ├── passwordAuth.js          # Password authentication middleware
 │   ├── upload.js                # Multer file upload config
 │   └── validator.js             # Joi validation schemas
 ├── routes/                      # Route definitions
@@ -407,7 +470,11 @@ CUSTOM_AI_ARGS=         # Comma-separated arguments for custom AI CLI
 │   └── AppError.js
 ├── utils/                       # Helper functions
 │   ├── cronJobs.js              # Scheduled cleanup jobs
-│   └── helpers.js
+│   ├── helpers.js               # Utility functions
+│   └── retry.js                 # Retry logic with exponential backoff
+├── views/                       # EJS templates for web UI
+│   ├── form.ejs                 # Main evaluation form
+│   └── password.ejs             # Password login page
 ├── uploads/                     # Temporary uploads
 ├── evaluations/                 # Evaluation results
 │   └── username_timestamp/
@@ -441,6 +508,13 @@ CUSTOM_AI_ARGS=         # Comma-separated arguments for custom AI CLI
 3. Technical Implementation (20 pts)
 4. Testing (10 pts)
 5. DevOps & Best Practices (10 pts)
+
+### Fresher Projects
+1. Code Quality & Structure (30 pts)
+2. Basic Functionality (30 pts)
+3. Technical Understanding (20 pts)
+4. Problem-Solving Approach (10 pts)
+5. Learning Potential (10 pts)
 
 
 ## 🔄 Workflow
@@ -480,6 +554,14 @@ Request → Routes → Middleware (Validation) → Controller → Service → Re
   - Configurable via \`CLEANUP_SCHEDULE\` environment variable
   - Can be manually triggered via \`POST /api/cleanup\` endpoint
 
+### Retry Logic
+
+The application includes automatic retry logic for AI evaluation failures:
+- **Exponential Backoff**: Retries use exponential backoff with configurable delays
+- **Configurable**: Set retry attempts, delays, and multiplier via environment variables
+- **Smart Retries**: Only retries on retryable errors (timeouts, transient failures)
+- **Default**: 3 attempts with initial delay of 2 seconds, max delay of 10 seconds
+
 ## ⚙️ Switching AI Providers
 
 Just update \`.env\`:
@@ -489,6 +571,20 @@ AI_PROVIDER=CLAUDE  # Switch to Claude
 AI_PROVIDER=QWEN    # Switch to Qwen
 AI_PROVIDER=CUSTOM  # Use custom AI provider
 \`\`\`
+
+### Using NVM with Different Node Versions
+
+If you need to use AI CLI tools installed with a specific Node version via NVM:
+
+\`\`\`bash
+# Set CODE_TOOL_CLI_NVM_BIN in .env
+CODE_TOOL_CLI_NVM_BIN=/path/to/.nvm/versions/node/v22.18.0/bin
+
+# Example:
+CODE_TOOL_CLI_NVM_BIN=$HOME/.nvm/versions/node/v22.18.0/bin
+\`\`\`
+
+This ensures the AI CLI tools use the correct Node version and binaries.
 
 ### Installing AI CLI Tools
 
