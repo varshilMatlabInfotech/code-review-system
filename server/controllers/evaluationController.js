@@ -10,7 +10,7 @@ const createEvaluation = async (req, res, next) => {
 
     const { name, codeType, slackChannel, prompt } = req.body;
     const codeTypeUpper = codeType.toUpperCase();
-    
+    console.log(`createEvaluation started for ${name} using technology ${codeType}`);
     const { evaluation, evalDirName } = await evaluationService.createEvaluation(
       req.file,
       name.trim(),

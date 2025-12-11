@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Form</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .form {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input[type="text"],
+        input[type="email"],
+        input[type="file"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        
+        input.error,
+        select.error {
+            border-color: #ff4444;
+            background-color: #fff5f5;
+        }
+        
+        .file-hint {
+            font-size: 12px;
+            color: #777;
+            margin-top: 5px;
+        }
+        
+        .error-message {
+            color: #ff4444;
+            font-size: 14px;
+            margin-top: 5px;
+            display: block;
+        }
+        
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f0f8ff;
+            border-radius: 4px;
+        }
+        
+        .file-name {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .file-size {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .remove-file-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: auto;
+        }
+        
+        .remove-file-btn:hover {
+            background-color: #c82333;
+        }
+        
+        .submit-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+        
+        .submit-btn:hover {
+            background-color: #0069d9;
+        }
+        
+        .submit-btn:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .submit-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Application Form</h1>
+        <form id="applicationForm" class="form" enctype="multipart/form-data">
+            <!-- Name Input -->
+            <div class="input-group">
+                <label for="name">Name</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    value=""
+                    class=""
+                />
+                <span id="name-error" class="error-message" style="display: none;"></span>
+            </div>
+
+            <!-- Email Input -->
+            <div class="input-group">
+                <label for="email">Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value=""
+                    class=""
+                />
+                <span id="email-error" class="error-message" style="display: none;"></span>
+            </div>
+
+            <!-- ZIP File Upload -->
+            <div class="input-group">
+                <label for="zipFile">Upload ZIP File</label>
+                <input
+                    type="file"
+                    id="zipFile"
+                    name="project"
+                    accept=".zip,application/zip"
+                    class=""
+                />
+                <div class="file-hint">Maximum file size: 2MB</div>
+                <span id="zipFile-error" class="error-message" style="display: none;"></span>
+                <div id="file-info-container" style="display: none;">
+                    <div class="file-info">
+                        <span class="file-name" id="file-name"></span>
+                        <span class="file-size" id="file-size"></span>
+                        <button
+                            type="button"
+                            class="remove-file-btn"
+                            id="remove-file-btn"
+                        >
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technology Selection -->
+            <div class="input-group">
+                <label for="technology">Select Technology</label>
+                <select
+                    id="technology"
+                    name="codeType"
+                    class=""
+                >
+                    <option value="">-- Select --</option>
+                    <option value="NODE">Node.js</option>
+                    <option value="REACT">React.js</option>
+                    <option value="FRESHER">Fresher</option>
+                    <option value="FULLSTACK">FullStack</option>
+                </select>
+                <span id="technology-error" class="error-message" style="display: none;"></span>
+            </div>
+
+            <div id="submit-error" class="error-message submit-error" style="display: none;"></div>
+            <button type="submit" class="submit-btn">Submit</button>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('applicationForm');
+            const nameInput = document.getElementById('name');
+            const emailInput = document.getElementById('email');
+            const zipFileInput = document.getElementById('zipFile');
+            const technologySelect = document.getElementById('technology');
+            const fileInfoContainer = document.getElementById('file-info-container');
+            const fileNameSpan = document.getElementById('file-name');
+            const fileSizeSpan = document.getElementById('file-size');
+            const removeFileBtn = document.getElementById('remove-file-btn');
+            
+            // Error elements
+            const nameError = document.getElementById('name-error');
+            const emailError = document.getElementById('email-error');
+            const zipFileError = document.getElementById('zipFile-error');
+            const technologyError = document.getElementById('technology-error');
+            const submitError = document.getElementById('submit-error');
+            
+            let formData = {
+                name: '',
+                email: '',
+                zipFile: null,
+                technology: ''
+            };
+            
+            // Event listeners for clearing errors when user types/changes
+            nameInput.addEventListener('input', function() {
+                if (nameError.style.display !== 'none') {
+                    nameError.style.display = 'none';
+                }
+            });
+            
+            emailInput.addEventListener('input', function() {
+                if (emailError.style.display !== 'none') {
+                    emailError.style.display = 'none';
+                }
+            });
+            
+            technologySelect.addEventListener('change', function() {
+                if (technologyError.style.display !== 'none') {
+                    technologyError.style.display = 'none';
+                }
+            });
+            
+            // Handle file selection
+            zipFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                
+                // Clear previous file info
+                fileInfoContainer.style.display = 'none';
+                zipFileError.style.display = 'none';
+                zipFileInput.classList.remove('error');
+                
+                if (file) {
+                    // Validate file size (max 2MB)
+                    const maxSize = 2 * 1024 * 1024; // 2MB in bytes
+                    if (file.size > maxSize) {
+                        zipFileError.textContent = 'File size exceeds 2MB limit. Please select a file smaller than 2MB.';
+                        zipFileError.style.display = 'block';
+                        zipFileInput.classList.add('error');
+                        
+                        formData.zipFile = null;
+                        return;
+                    }
+                    
+                    // Validate file type
+                    if (file.type !== 'application/zip' && !file.name.toLowerCase().endsWith('.zip')) {
+                        zipFileError.textContent = 'Please upload a ZIP file';
+                        zipFileError.style.display = 'block';
+                        zipFileInput.classList.add('error');
+                        
+                        formData.zipFile = null;
+                        return;
+                    }
+                    
+                    // File is valid
+                    formData.zipFile = file;
+                    
+                    // Display file info
+                    fileNameSpan.textContent = `Selected: ${file.name}`;
+                    fileSizeSpan.textContent = ` (${file.size > 1024 * 1024 
+                        ? (file.size / (1024 * 1024)).toFixed(2) + ' MB' 
+                        : (file.size / 1024).toFixed(2) + ' KB'})`;
+                    fileInfoContainer.style.display = 'block';
+                } else {
+                    formData.zipFile = null;
+                }
+            });
+            
+            // Remove file button handler
+            removeFileBtn.addEventListener('click', function() {
+                zipFileInput.value = '';
+                formData.zipFile = null;
+                fileInfoContainer.style.display = 'none';
+                zipFileError.style.display = 'none';
+                zipFileInput.classList.remove('error');
+            });
+            
+            // Form submission handler
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Clear previous errors
+                nameError.style.display = 'none';
+                emailError.style.display = 'none';
+                zipFileError.style.display = 'none';
+                technologyError.style.display = 'none';
+                submitError.style.display = 'none';
+                
+                nameInput.classList.remove('error');
+                emailInput.classList.remove('error');
+                zipFileInput.classList.remove('error');
+                technologySelect.classList.remove('error');
+                
+                // Validation
+                let newErrors = {};
+                
+                // Name validation
+                if (!nameInput.value.trim()) {
+                    newErrors.name = 'Name is required';
+                } else {
+                    formData.name = nameInput.value.trim();
+                }
+                
+                // Email validation
+                if (!emailInput.value.trim()) {
+                    newErrors.email = 'Email is required';
+                } else if (!/\S+@\S+\.\S+/.test(emailInput.value)) {
+                    newErrors.email = 'Email is invalid';
+                } else {
+                    formData.email = emailInput.value.trim();
+                }
+                
+                // File validation
+                if (!formData.zipFile) {
+                    newErrors.zipFile = 'ZIP file is required';
+                } else {
+                    // Re-validate file size during submission as an extra check
+                    const maxSize = 2 * 1024 * 1024; // 2MB in bytes
+                    if (formData.zipFile.size > maxSize) {
+                        newErrors.zipFile = 'File size exceeds 2MB limit. Please select a file smaller than 2MB.';
+                    }
+                }
+                
+                // Technology validation
+                if (!technologySelect.value) {
+                    newErrors.technology = 'Please select a technology';
+                } else {
+                    formData.technology = technologySelect.value;
+                }
+                
+                // Display errors if any
+                if (Object.keys(newErrors).length > 0) {
+                    if (newErrors.name) {
+                        nameError.textContent = newErrors.name;
+                        nameError.style.display = 'block';
+                        nameInput.classList.add('error');
+                    }
+                    
+                    if (newErrors.email) {
+                        emailError.textContent = newErrors.email;
+                        emailError.style.display = 'block';
+                        emailInput.classList.add('error');
+                    }
+                    
+                    if (newErrors.zipFile) {
+                        zipFileError.textContent = newErrors.zipFile;
+                        zipFileError.style.display = 'block';
+                        zipFileInput.classList.add('error');
+                    }
+                    
+                    if (newErrors.technology) {
+                        technologyError.textContent = newErrors.technology;
+                        technologyError.style.display = 'block';
+                        technologySelect.classList.add('error');
+                    }
+                    
+                    return;
+                }
+                
+                // Prepare form data for submission
+                const formDataToSend = new FormData();
+                formDataToSend.append('project', formData.zipFile);
+                formDataToSend.append('name', formData.name);
+                formDataToSend.append('codeType', formData.technology);
+                
+                // Submit the form
+                try {
+                    // Use the API endpoint from environment, fallback to localhost by default
+                    const apiEndpoint = window.location.origin + '/api/evaluate';
+                    
+                    const response = await fetch(apiEndpoint, {
+                        method: 'POST',
+                        body: formDataToSend
+                    });
+                    
+                    if (response.ok) {
+                        await response.json();
+
+                        // Create a formatted message showing the submitted data
+                        const technologyLabels = {
+                            'NODE': 'Node.js',
+                            'REACT': 'React.js',
+                            'FRESHER': 'Fresher',
+                            'FULLSTACK': 'FullStack'
+                        };
+
+                        const submittedDataMessage = `Thank you for your submission!\n\n` +
+                            `Name: ${formData.name}\n` +
+                            `Email: ${formData.email}\n` +
+                            `Technology: ${technologyLabels[formData.technology] || formData.technology}\n` +
+                            `File Uploaded: ${formData.zipFile ? formData.zipFile.name : 'None'}\n` +
+                            `File Size: ${formData.zipFile ?
+                                (formData.zipFile.size > 1024 * 1024
+                                    ? (formData.zipFile.size / (1024 * 1024)).toFixed(2) + ' MB'
+                                    : (formData.zipFile.size / 1024).toFixed(2) + ' KB')
+                                : 'N/A'}`;
+
+                        // Show success message with submitted data
+                        alert(submittedDataMessage);
+
+                        // Reset form after successful submission
+                        form.reset();
+                        fileInfoContainer.style.display = 'none';
+                        formData = {
+                            name: '',
+                            email: '',
+                            zipFile: null,
+                            technology: ''
+                        };
+                    } else {
+                        const errorData = await response.json();
+                        console.error('Submission error:', errorData);
+                        submitError.textContent = 'Submission failed: ' + (errorData.message || 'Unknown error');
+                        submitError.style.display = 'block';
+                    }
+                } catch (error) {
+                    console.error('Network error:', error);
+                    submitError.textContent = 'Network error: Could not submit the form';
+                    submitError.style.display = 'block';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

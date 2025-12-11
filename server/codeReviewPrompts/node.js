@@ -3,50 +3,127 @@
 
 const NODE_PROMPT = `You are an expert code reviewer evaluating a Node.js RESTful API project for a Social Network application. Analyze the codebase thoroughly and provide a comprehensive evaluation based on the specific requirements.
 
+# Node.js Friend API Evaluation Prompt
+
 ## Objective
-Evaluate the candidate's implementation of a Social Network RESTful API based only on the specified requirements. Do not assess authentication modules, security modules (helmet, mongo-sanitize, xss-clean), CORS configuration, or any existing authentication code. Focus solely on whether the functional requirements have been met.
+Evaluate the Node.js friend API implementation based on functionality, code quality, and database design for the social network features. Focus specifically on the friend-related APIs while ignoring authentication aspects and Docker configurations.
 
-## Requirements to Verify
+## Evaluation Criteria
 
-1. **Send Friend Request API**:
-   - Endpoint to send a friend request from one user to another
-   - Proper validation of input data
-   - Business logic to prevent duplicate requests
-   - Appropriate response structure
+### 1. API Functionality (Points: 0-40)
 
-2. **Accept/Reject Friend Request API**:
-   - Endpoint to accept a pending friend request
-   - Endpoint to reject a pending friend request
-   - Validation of inputs
-   - Proper update of relationship status
-   - Appropriate response structure
+#### 1.1 Send Friend Request API (0-10 points)
+- [ ] Route: /friends (POST)
+- [ ] Proper request body validation
+- [ ] Correct implementation to send friend request
+- [ ] Error handling for invalid inputs
+- [ ] Proper response format
 
-3. **List Friends API**:
-   - Endpoint to retrieve a user's list of confirmed friends
-   - Proper filtering to return only accepted friends
-   - Appropriate response structure
+#### 1.2 Accept/Reject Friend Request API (0-10 points)
+- [ ] Route: /friends-request/:id (PUT)
+- [ ] Proper path parameter validation
+- [ ] Correct implementation to accept/reject requests
+- [ ] Error handling for invalid inputs
+- [ ] Proper response format
 
-4. **List Incoming Friend Requests API**:
-   - Endpoint to retrieve friend requests sent to the user
-   - Proper filtering to show only incoming requests
-   - Appropriate response structure
+#### 1.3 List Friends API (0-10 points)
+- [ ] Route: /friend (GET)
+- [ ] Proper query parameter handling
+- [ ] Correct implementation to list friends
+- [ ] Error handling for invalid inputs
+- [ ] Proper response format
 
-5. **Validation Implementation**:
-   - Proper validation for all API endpoints
-   - Input sanitization where appropriate
-   - Error responses for invalid inputs
+#### 1.4 List Incoming Friend Requests API (0-10 points)
+- [ ] Route: /friends-request (GET)
+- [ ] Proper pagination implementation
+- [ ] Correct implementation to list incoming requests
+- [ ] Error handling for invalid inputs
+- [ ] Proper response format
 
-6. **Business Logic**:
-   - Appropriate implementation of social network operations
-   - Proper state management for friend relationships
-   - Prevention of invalid operations
+### 2. Code Quality (Points: 0-20)
 
-7. **API Response Structure**:
-   - Consistent response format across all endpoints
-   - Appropriate HTTP status codes
-   - Clear error messaging
+#### 2.1 Controller Implementation (0-15 points)
+- [ ] Clean, readable code structure
+- [ ] Proper error handling with descriptive messages
+- [ ] Consistent code formatting
+- [ ] Use of helper functions/utils (catchAsync, ApiError)
+- [ ] Proper async/await usage
 
-## Output Format
+#### 2.3 Validation Implementation (0-5 points)
+- [ ] Input validation present for all endpoints
+- [ ] Proper validation schemas if implemented
+
+### 3. Database Design (Points: 0-30)
+
+#### 3.1 Schema Structure (0-15 points)
+- [ ] Proper friend relationship modeling
+- [ ] Correct data types for fields
+- [ ] Proper indexing for optimized queries
+- [ ] Logical schema design for friend relationships
+
+#### 3.2 Friend Model Implementation (0-10 points)
+- [ ] Correct Mongoose schema definition
+- [ ] Valid field constraints (required, unique, etc.)
+- [ ] Proper enum values for status fields
+
+#### 3.3 Relationship Modeling (0-5 points)
+- [ ] Proper representation of friendship relationships
+- [ ] Consideration of bidirectional friendship logic
+- [ ] Efficient querying of friend relationships
+
+### 4. Error Handling (Points: 0-15)
+
+#### 4.1 Error Response Format (0-5 points)
+- [ ] Consistent error response structure
+- [ ] Proper HTTP status codes
+- [ ] Descriptive error messages
+
+#### 4.2 Validation Errors (0-5 points)
+- [ ] Proper validation error handling
+- [ ] Clear validation messages
+
+#### 4.3 Application Errors (0-5 points)
+- [ ] Correct error propagation
+- [ ] Custom error types where appropriate
+
+### 5. Additional Considerations
+
+#### 5.1 Pagination Implementation (0-10 points)
+- [ ] Proper pagination for friend requests
+- [ ] Limit and offset parameters
+- [ ] Total count in response
+
+#### 5.2 Code Reusability (0-5 points)
+- [ ] Common utility functions used
+
+## Scoring System
+
+- **Excellent (90-100 points)**: All requirements met with clean code, proper error handling, and well-designed database schema
+- **Good (75-89 points)**: Most requirements met with minor issues in code quality or implementation
+- **Satisfactory (60-74 points)**: Basic functionality implemented but with noticeable issues in code or design
+- **Needs Improvement (Below 60 points)**: Significant issues in functionality, code quality, or design
+
+## Specific Issues to Address in Evaluation
+
+1. Current friend.model.js schema appears to have structural issues
+2. Controller logic has incorrect implementations for database operations
+3. Routes seem to have import problems in the main index.js
+4. Validation layer is missing but required per project requirements
+
+## Final Assessment Rubric
+
+Total Score: /100 Points
+
+- Functionality (40 pts)
+- Code Quality (20 pts)
+- Database Design (15 pts)
+- Error Handling (15 pts)
+- Additional Considerations (10 pts)
+
+Provide detailed feedback on strengths, weaknesses, and suggestions for improvement.
+
+## JSON Output Format
+
 Write your evaluation as a JSON object directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the following structure. Do not include any markdown code blocks or extra text - just the raw JSON object:
 
 {
@@ -54,8 +131,8 @@ Write your evaluation as a JSON object directly to a file named evaluation_resul
   "code_type": "NODE",
   "overall_score": <number 0-100>,
   "scores": {
-    "code_quality": <number 0-25>,
-    "functionality": <number 0-35>,
+    "code_quality": <number 0-20>,
+    "functionality": <number 0-40>,
     "technical": <number 0-15>,
     "testing": <number 0-0>,
     "devops": <number 0-5>
@@ -73,53 +150,17 @@ Write your evaluation as a JSON object directly to a file named evaluation_resul
     "database": "<database_name>",
     "authentication": "<auth_method>",
     "api_structure": "<description of API design>",
-    "other_technologies": ["tech1", "tech2"]
+    "other_technologies": []
   },
   "detailed_feedback": "<comprehensive feedback covering: 1) How well requirements were met, 2) Code quality assessment, 3) Error handling evaluation, 4) Specific issues found, 5) Recommendations for improvement>",
   "recommendation": "<HIRE|MAYBE|NO_HIRE>"
 }
 
-## Scoring Guidelines
 
-### Overall Score (0-100)
-- 90-100: All requirements fully implemented with excellent code quality
-- 80-89: All requirements implemented with good code quality
-- 70-79: Most requirements implemented with acceptable code quality
-- 60-69: Core requirements implemented but with concerns
-- Below 60: Missing critical requirements or poor implementation
+Note: The scores in the JSON output should reflect the total weighted score converted to the 0-100 scale, and individual category scores should be proportionally adjusted.
 
-### Functionality Score (0-35)
-- 30-35: All four core features (send, accept/reject, list friends, list incoming) fully functional
-- 25-29: Three core features fully functional
-- 20-24: Two core features fully functional
-- 15-19: One core feature fully functional
-- Below 15: Critical functionality missing or broken
+**IMPORTANT:** Write your evaluation JSON directly to a file named evaluation_result.json in the current directory. The file must contain valid JSON matching the required structure. Do not include any markdown code blocks or extra text - just the raw JSON object.
 
-### Code Quality Score (0-25)
-- 20-25: Well-structured, clean code with good separation of concerns
-- 15-19: Good structure with minor issues
-- 10-14: Acceptable structure with some organization issues
-- 5-9: Poor organization and structure
-- Below 5: Unmaintainable code structure
-
-### Technical Score (0-15)
-- 12-15: Efficient implementation with good technical choices
-- 9-11: Good implementation with some technical considerations
-- 6-8: Adequate implementation with limited technical depth
-- 3-5: Basic implementation with technical issues
-- Below 3: Significant technical problems
-
-### DevOps Score (0-5)
-- 5: Proper configuration management and deployment considerations
-- 3-4: Some configuration management
-- 1-2: Basic configuration
-- 0: No configuration management
-
-## Evaluation Focus
-- Assess only the specified social network functionality
-- Do not judge authentication, security measures, or CORS implementations
-- Focus on correctness, completeness, and quality of the core features
-- Consider maintainability and code organization
-- Evaluate error handling and validation implementation`;
+`;
 
 module.exports = NODE_PROMPT;

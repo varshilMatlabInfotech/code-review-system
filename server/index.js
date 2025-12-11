@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const { getConfig } = require('./config');
 const errorHandler = require('./middleware/errorHandler');
 const notFound = require('./middleware/notFound');
@@ -12,6 +13,10 @@ const routes = require('./routes');
 const app = express();
 const config = getConfig();
 
+// View engine setup
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -20,6 +25,11 @@ app.use(cors({
 }));
 
 // Routes
+// Add route to serve the form
+app.get('/', (req, res) => {
+  res.render('form');
+});
+
 app.use(routes);
 
 // Error handling middleware (must be last)
