@@ -104,7 +104,6 @@ Write your evaluation as a JSON object directly to a file named evaluation_resul
     "code_quality": <number 0-30>,
     "functionality": <number 0-35>,
     "technical": <number 0-20>,
-    "testing": <number 0-0>,
     "ui_ux": <number 0-10>
   },
   "strengths": [

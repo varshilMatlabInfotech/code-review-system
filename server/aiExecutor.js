@@ -275,7 +275,6 @@ function normalizeEvaluation(evaluation, candidateName, codeType) {
       code_quality: normalized.scores.code_quality || 0,
       functionality: normalized.scores.functionality || 0,
       technical: normalized.scores.technical || 0,
-      testing: normalized.scores.testing || 0,
       ui_ux: normalized.scores.ui_ux || 0
     };
   } else if (codeType === 'FULLSTACK') {
