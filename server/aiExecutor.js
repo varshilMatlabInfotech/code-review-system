@@ -1,6 +1,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs').promises;
 const path = require('path');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { getAIProvider, getConfig } = require('./config');
 const { getPrompt } = require('./prompts');
 const { buildProjectContext } = require('./fileProcessor');
@@ -157,19 +158,92 @@ function executeAIProcess(provider, finalPrompt, projectPath, candidateName, cod
   });
 }
 
+async function executeGeminiAPIEvaluation(finalPrompt, candidateName, codeType, timeout, config) {
+  if (!config.geminiApiKey) {
+    const err = new Error('GEMINI_API_KEY not set in environment. Add it to .env file.');
+    err.errorType = 'PROCESS_ERROR';
+    throw err;
+  }
+
+  const genAI = new GoogleGenerativeAI(config.geminiApiKey);
+  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+
+  let timeoutId;
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => {
+      const err = new Error(`AI evaluation timed out after ${timeout}ms`);
+      err.errorType = 'TIMEOUT';
+      err.candidateName = candidateName;
+      err.codeType = codeType;
+      reject(err);
+    }, timeout);
+  });
+
+  try {
+    const result = await Promise.race([model.generateContent(finalPrompt), timeoutPromise]);
+    const responseText = result.response.text();
+
+    const evaluation = extractJSONFromText(responseText, candidateName, codeType);
+
+    const usage = result.response.usageMetadata;
+    if (usage) {
+      evaluation.token_usage = {
+        input_tokens: usage.promptTokenCount || 0,
+        output_tokens: usage.candidatesTokenCount || 0,
+        total_tokens: usage.totalTokenCount || 0
+      };
+    }
+
+    return normalizeEvaluation(evaluation, candidateName, codeType);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function extractJSONFromText(text, candidateName, codeType) {
+  try {
+    // Strip markdown code fences if present
+    let cleaned = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start === -1 || end === -1) {
+      throw new Error('No JSON object found in Gemini response');
+    }
+    return JSON.parse(cleaned.slice(start, end + 1));
+  } catch (e) {
+    const err = new Error(`Failed to parse Gemini response as JSON: ${e.message}`);
+    err.errorType = 'PARSE_ERROR';
+    err.candidateName = candidateName;
+    err.codeType = codeType;
+    throw err;
+  }
+}
+
 async function executeAIEvaluation(projectPath, codeType, candidateName, customPrompt = null) {
   const config = getConfig();
-  const provider = config.provider;
   const timeout = config.aiTimeout;
-  
-  // Build the evaluation prompt
-  let evaluationPrompt = getPrompt(codeType, candidateName, customPrompt);
-  
-  // Add project context
+  const isGeminiAPI = config.aiProvider.toUpperCase() === 'GEMINI';
+
+  // Build the evaluation prompt (API mode skips file-write instruction)
+  const evaluationPrompt = getPrompt(codeType, candidateName, customPrompt, isGeminiAPI);
   const projectContext = await buildProjectContext(projectPath);
   const finalPrompt = `${evaluationPrompt}\n\n${projectContext}\n\nPlease provide your evaluation as JSON.`;
-  
-  // Wrap process execution with retry logic
+
+  if (isGeminiAPI) {
+    return retryWithBackoff(
+      () => executeGeminiAPIEvaluation(finalPrompt, candidateName, codeType, timeout, config),
+      {
+        maxRetries: config.aiRetryMaxAttempts,
+        initialDelay: config.aiRetryInitialDelay,
+        maxDelay: config.aiRetryMaxDelay,
+        multiplier: config.aiRetryMultiplier,
+        isRetryable: (err) => err.errorType !== 'TIMEOUT' && err.errorType !== 'PARSE_ERROR',
+        context: `Gemini API evaluation (${codeType})`
+      }
+    );
+  }
+
+  const provider = config.provider;
   return retryWithBackoff(
     () => executeAIProcess(provider, finalPrompt, projectPath, candidateName, codeType, timeout, config),
     {

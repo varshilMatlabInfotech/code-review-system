@@ -70,6 +70,7 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.trim() === "") {
 const config = {
   password: process.env.PASSWORD,
   sessionSecret: process.env.SESSION_SECRET,
+  geminiApiKey: process.env.GEMINI_API_KEY || null,
   aiProvider: process.env.AI_PROVIDER || "GEMINI",
   aiTimeout: parseInt(process.env.AI_TIMEOUT || "600000", 10),
   aiRetryMaxAttempts: parseInt(process.env.AI_RETRY_MAX_ATTEMPTS || "3", 10),

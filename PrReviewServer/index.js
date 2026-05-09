@@ -56,8 +56,18 @@ async function runGeminiReview(prContext, prReviewPrompt) {
         ? `${prReviewPrompt}\n\n${baseReviewPrompt}`
         : baseReviewPrompt;
 
-    const result = await model.generateContent(fullPrompt);
-    return result.response.text();
+    const TIMEOUT_MS = 5 * 60 * 1000;
+    let timeoutId;
+    const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Gemini API timed out after 5 minutes')), TIMEOUT_MS);
+    });
+
+    try {
+        const result = await Promise.race([model.generateContent(fullPrompt), timeoutPromise]);
+        return result.response.text();
+    } finally {
+        clearTimeout(timeoutId);
+    }
 }
 
 function formatReviewForGitHub(reviewOutput, developerName) {

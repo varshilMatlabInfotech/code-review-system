@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs').promises;
+const EventEmitter = require('events');
 const { extractZip, cleanupFile } = require('../fileProcessor');
 const { executeAIEvaluation } = require('../aiExecutor');
 const { createEvaluationDir } = require('../utils/helpers');
@@ -11,7 +12,11 @@ const AppError = require('../errors/AppError');
 const evaluations = {};
 
 class EvaluationService {
-  async createEvaluation(file, candidateName, codeType, slackChannel, customPrompt) {
+  constructor() {
+    this.emitter = new EventEmitter();
+  }
+
+  async createEvaluation(file, candidateName, codeType, slackChannel, customPrompt, evalId) {
     const config = getConfig();
     // Create evaluation directory
     const evalDirName = createEvaluationDir(candidateName);
@@ -79,9 +84,10 @@ class EvaluationService {
             slackChannel || null
           );
           console.log(`Evaluation result sent to Slack for ${candidateName}`);
+          this.emitter.emit('slack:result', { evalId, candidateName, success: true });
         } catch (slackError) {
-          // Log error but don't fail the evaluation
           console.error('Failed to send to Slack:', slackError.message);
+          this.emitter.emit('slack:result', { evalId, candidateName, success: false, error: slackError.message });
         }
       }
       
