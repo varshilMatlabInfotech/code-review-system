@@ -8,21 +8,14 @@ Automated interview project evaluation with specialized prompts for Node.js and 
 # 1. Install dependencies
 npm install
 
-# 2. Install AI CLI (choose one)
-# For Gemini:
-npm install -g @google/generative-ai-cli
-gemini config
+# 2. Install Gemini CLI
+npm install -g @google/gemini-cli
 
-# For Qwen:
-npm install -g @qwen-code/qwen-code
-export QWEN_API_KEY="your_api_key_here"
+# 3. Authenticate Gemini (opens browser — one-time)
+gemini
 
-# For Claude:
-npm install -g @anthropic-ai/claude-cli
-claude auth
-
-# 3. Configure environment (optional)
-cp .env.example .env  # Edit .env with your settings
+# 4. Configure environment
+# Edit .env — set PASSWORD, SESSION_SECRET, AI_PROVIDER=GEMINI, GEMINI_API_KEY, PORT
 
 # 4. Start server
 npm start
@@ -54,7 +47,7 @@ pm2 start index.js --name interview-evaluation-api
 
 The application includes password-based authentication for both the web UI and API endpoints:
 
-- **Web UI**: Access the root URL (`http://localhost:3000/`) to see a password login page
+- **Web UI**: Access the root URL (`http://localhost:3012/`) to see a password login page
 - **API Endpoints**: All API routes require authentication via session cookie or password header
 - **Session**: Sessions last 24 hours and are managed via secure HTTP-only cookies
 - **Logout**: POST to `/logout` to end your session
@@ -121,7 +114,7 @@ Evaluates projects from entry-level candidates with a focus on:
 Check if the API server is running.
 
 \`\`\`bash
-curl http://localhost:3000/health
+curl http://localhost:3012/health
 \`\`\`
 
 **Response:**
@@ -139,7 +132,7 @@ curl http://localhost:3000/health
 Get current API configuration including AI provider settings.
 
 \`\`\`bash
-curl http://localhost:3000/api/config
+curl http://localhost:3012/api/config
 \`\`\`
 
 **Response:**
@@ -161,7 +154,7 @@ Submit a project ZIP file for AI evaluation.
 
 **Basic Node.js Evaluation:**
 \`\`\`bash
-curl -X POST http://localhost:3000/api/evaluate \\
+curl -X POST http://localhost:3012/api/evaluate \\
   -F "project=@backend-project.zip" \\
   -F "name=John Doe" \\
   -F "codeType=NODE"
@@ -169,7 +162,7 @@ curl -X POST http://localhost:3000/api/evaluate \\
 
 **React Evaluation:**
 \`\`\`bash
-curl -X POST http://localhost:3000/api/evaluate \\
+curl -X POST http://localhost:3012/api/evaluate \\
   -F "project=@react-app.zip" \\
   -F "name=Jane Smith" \\
   -F "codeType=REACT"
@@ -177,7 +170,7 @@ curl -X POST http://localhost:3000/api/evaluate \\
 
 **Full-Stack Evaluation:**
 \`\`\`bash
-curl -X POST http://localhost:3000/api/evaluate \\
+curl -X POST http://localhost:3012/api/evaluate \\
   -F "project=@fullstack-app.zip" \\
   -F "name=Bob Wilson" \\
   -F "codeType=FULLSTACK"
@@ -185,7 +178,7 @@ curl -X POST http://localhost:3000/api/evaluate \\
 
 **Fresher Evaluation:**
 \`\`\`bash
-curl -X POST http://localhost:3000/api/evaluate \\
+curl -X POST http://localhost:3012/api/evaluate \\
   -F "project=@fresher-project.zip" \\
   -F "name=Alice Johnson" \\
   -F "codeType=FRESHER"
@@ -193,7 +186,7 @@ curl -X POST http://localhost:3000/api/evaluate \\
 
 **With MCP Server:**
 \`\`\`bash
-curl -X POST http://localhost:3000/api/evaluate \\
+curl -X POST http://localhost:3012/api/evaluate \\
   -F "project=@react-app.zip" \\
   -F "name=Jane Smith" \\
   -F "codeType=REACT" \\
@@ -202,7 +195,7 @@ curl -X POST http://localhost:3000/api/evaluate \\
 
 **With Custom Prompt:**
 \`\`\`bash
-curl -X POST http://localhost:3000/api/evaluate \\
+curl -X POST http://localhost:3012/api/evaluate \\
   -F "project=@project.zip" \\
   -F "name=Alice Johnson" \\
   -F "codeType=NODE" \\
@@ -225,7 +218,7 @@ curl -X POST http://localhost:3000/api/evaluate \\
 Get a list of all evaluations.
 
 \`\`\`bash
-curl http://localhost:3000/api/evaluations
+curl http://localhost:3012/api/evaluations
 \`\`\`
 
 **Response:**
@@ -256,7 +249,7 @@ curl http://localhost:3000/api/evaluations
 Get detailed evaluation results by identifier.
 
 \`\`\`bash
-curl http://localhost:3000/api/evaluation/John_Doe_1704110400000
+curl http://localhost:3012/api/evaluation/John_Doe_1704110400000
 \`\`\`
 
 **Response:**
@@ -303,7 +296,7 @@ curl http://localhost:3000/api/evaluation/John_Doe_1704110400000
 Manually trigger cleanup of old evaluations and uploads. The cleanup removes files older than the specified retention period.
 
 \`\`\`bash
-curl -X POST http://localhost:3000/api/cleanup \
+curl -X POST http://localhost:3012/api/cleanup \
   -H "Content-Type: application/json" \
   -d '{"retentionDays": 1}'
 \`\`\`
@@ -496,11 +489,11 @@ CUSTOM_AI_ARGS=         # Comma-separated arguments for custom AI CLI
 5. DevOps & Best Practices (10 pts)
 
 ### React Projects
-1. Code Quality & Architecture (30 pts)
-2. React Best Practices (30 pts)
+1. Functionality & Requirements Coverage (35 pts)
+2. React Best Practices & Architecture (30 pts)
 3. Technical Implementation (20 pts)
-4. Testing (10 pts)
-5. UI/UX & Polish (10 pts)
+4. UI/UX & Design System (10 pts)
+5. Code Quality & Best Practices (5 pts)
 
 ### Full-Stack Projects
 1. Code Quality & Architecture (30 pts)
@@ -588,21 +581,20 @@ This ensures the AI CLI tools use the correct Node version and binaries.
 
 ### Installing AI CLI Tools
 
-**Gemini:**
+**Gemini (recommended):**
 \`\`\`bash
-npm install -g @google/generative-ai-cli
-gemini config
+npm install -g @google/gemini-cli
+gemini   # opens browser for Google auth (one-time)
 \`\`\`
 
 **Claude:**
 \`\`\`bash
-npm install -g @anthropic-ai/claude-cli
-claude auth
+npm install -g @anthropic-ai/claude-code
+claude   # opens browser for Anthropic auth (one-time)
 \`\`\`
 
 **Qwen:**
 \`\`\`bash
-npm install -g @qwen-code/qwen-code
-export QWEN_API_KEY="your_api_key_here"
+npm install -g qwen-code
 qwen --version
 \`\`\`

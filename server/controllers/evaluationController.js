@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const evaluationService = require('../services/evaluationService');
 const { getConfig } = require('../config');
 const AppError = require('../errors/AppError');
@@ -10,20 +11,28 @@ const createEvaluation = async (req, res, next) => {
 
     const { name, codeType, slackChannel, prompt } = req.body;
     const codeTypeUpper = codeType.toUpperCase();
+    const evalId = randomUUID();
     console.log(`createEvaluation started for ${name} using technology ${codeType}`);
     // run evaluation service in background
     setTimeout(async () => {
-      await evaluationService.createEvaluation(
-        req.file,
-        name.trim(),
-        codeTypeUpper,
-        slackChannel || null,
-        prompt || null
-      );
+      try {
+        await evaluationService.createEvaluation(
+          req.file,
+          name.trim(),
+          codeTypeUpper,
+          slackChannel || null,
+          prompt || null,
+          evalId
+        );
+      } catch (err) {
+        console.error(`Background evaluation failed for ${name}:`, err.message);
+        evaluationService.emitter.emit('slack:result', { evalId, candidateName: name.trim(), success: false, error: err.message });
+      }
     }, 500);
     return res.json({
       success: true,
-      message: 'Evaluation created successfully'
+      message: 'Evaluation created successfully',
+      evalId
     });
   } catch (error) {
     next(error);
